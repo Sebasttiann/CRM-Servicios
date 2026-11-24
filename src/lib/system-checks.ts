@@ -1,0 +1,138 @@
+/**
+ * Comprobaciones de la pantalla "Estado del sistema". Cada una dice qué hacer si falla.
+ * Nunca devuelve valores de secretos: solo si están o no.
+ */
+import { getTableName, is, sql } from "drizzle-orm";
+import { PgTable } from "drizzle-orm/pg-core";
+import { getDb } from "@/db/client";
+import * as schema from "@/db/schema";
+import { isValidTimezone } from "./timezones";
+
+export type CheckLevel = "ok" | "warn" | "error";
+export type Check = { id: string; label: string; level: CheckLevel; detail: string; fix?: string };
+
+const expectedTables = (Object.values(schema) as unknown[])
+  .filter((v): v is PgTable => is(v, PgTable))
+  .map((t) => getTableName(t));
+
+const isLocal = () => process.env.LOCAL_MODE === "1";
+const has = (name: string) => Boolean(process.env[name]?.trim());
+
+export async function runSystemChecks(): Promise<Check[]> {
+  const checks: Check[] = [];
+  const db = getDb();
+
+  // 1. Base de datos
+  try {
+    await db.execute(sql`select 1`);
+    checks.push({ id: "db", label: "Conexión a la base de datos", level: "ok", detail: "Conectada." });
+  } catch {
+    checks.push({
+      id: "db",
+      label: "Conexión a la base de datos",
+      level: "error",
+      detail: "No se pudo conectar.",
+      fix: "Revisa DATABASE_URL. En Vercel usa la cadena del pooler (puerto 6543). Si usas Supabase gratis, el proyecto puede estar pausado: reanúdalo desde su panel.",
+    });
+    return checks; // sin base no tiene sentido seguir
+  }
+
+  // 2. Tablas y restricción anti-solapamiento
+  try {
+    const rows = (await db.execute(
+      sql`select table_name from information_schema.tables where table_schema = 'public'`,
+    )) as unknown as { table_name: string }[];
+    const present = new Set(rows.map((r) => r.table_name));
+    const missing = expectedTables.filter((t) => !present.has(t));
+    checks.push(
+      missing.length === 0
+        ? { id: "tables", label: "Migraciones al día", level: "ok", detail: `${expectedTables.length} tablas presentes.` }
+        : {
+            id: "tables",
+            label: "Migraciones al día",
+            level: "error",
+            detail: `Faltan tablas: ${missing.join(", ")}.`,
+            fix: "Ejecuta `npm run db:migrate` (o redespliega: las migraciones corren en el build).",
+          },
+    );
+
+    const guard = (await db.execute(
+      sql`select 1 as ok from pg_constraint where conname = 'no_double_booking'`,
+    )) as unknown as unknown[];
+    checks.push(
+      guard.length > 0
+        ? { id: "overlap", label: "Protección contra citas solapadas", level: "ok", detail: "Activa en la base de datos." }
+        : {
+            id: "overlap",
+            label: "Protección contra citas solapadas",
+            level: "error",
+            detail: "Falta la restricción no_double_booking.",
+            fix: "Aplica la migración 0001_constraints.sql (necesita la extensión btree_gist).",
+          },
+    );
+  } catch {
+    checks.push({ id: "tables", label: "Migraciones al día", level: "error", detail: "No se pudo leer el catálogo de la base." });
+  }
+
+  // 3. Negocio y zona horaria
+  try {
+    const [business] = await db.select().from(schema.businessSettings).limit(1);
+    if (!business) {
+      checks.push({ id: "business", label: "Negocio configurado", level: "error", detail: "No hay datos del negocio.", fix: "Completa el asistente en /setup." });
+    } else {
+      checks.push({
+        id: "business",
+        label: "Negocio configurado",
+        level: business.setupCompletedAt ? "ok" : "warn",
+        detail: business.setupCompletedAt ? `${business.name} · nicho ${business.nicheKey}.` : "El asistente no se terminó.",
+        fix: business.setupCompletedAt ? undefined : "Termina el asistente en /setup.",
+      });
+      const tzOk = isValidTimezone(business.timezone);
+      checks.push(
+        tzOk && business.timezone !== "UTC"
+          ? { id: "tz", label: "Zona horaria", level: "ok", detail: business.timezone }
+          : {
+              id: "tz",
+              label: "Zona horaria",
+              level: "warn",
+              detail: tzOk ? "Está en UTC." : `"${business.timezone}" no es válida.`,
+              fix: "Elígela en Ajustes. Si es incorrecta, las citas salen a la hora equivocada.",
+            },
+      );
+    }
+  } catch {
+    checks.push({ id: "business", label: "Negocio configurado", level: "error", detail: "No se pudo leer." });
+  }
+
+  // 4. Secretos y URL (solo si están o no)
+  const local = isLocal();
+  checks.push(
+    local || has("AUTH_SECRET")
+      ? { id: "auth-secret", label: "AUTH_SECRET", level: "ok", detail: local ? "Generado automáticamente en modo local." : "Definido." }
+      : { id: "auth-secret", label: "AUTH_SECRET", level: "error", detail: "Falta.", fix: "Genera 32+ caracteres aleatorios y ponlos en las variables de entorno. Las sesiones no son seguras sin él." },
+  );
+  for (const [name, phase] of [["ENCRYPTION_KEY", "5"], ["CRON_SECRET", "5"]] as const) {
+    checks.push(
+      has(name)
+        ? { id: name, label: name, level: "ok", detail: "Definido." }
+        : { id: name, label: name, level: local ? "ok" : "warn", detail: local ? "No hace falta en modo local." : `Falta (se usa desde la Fase ${phase}).`, fix: local ? undefined : "Defínelo ahora para no olvidarlo: 32+ caracteres aleatorios." },
+    );
+  }
+  const appUrl = process.env.APP_URL ?? "";
+  checks.push(
+    local || (appUrl && !appUrl.includes("localhost"))
+      ? { id: "app-url", label: "APP_URL", level: "ok", detail: local ? "Modo local." : appUrl }
+      : { id: "app-url", label: "APP_URL", level: "warn", detail: appUrl ? "Apunta a localhost." : "Falta.", fix: "Pon la URL pública de tu app (https://…). Sin ella, el inicio de sesión puede ser rechazado." },
+  );
+
+  // 5. Lo que llega en fases posteriores (informativo)
+  checks.push({
+    id: "llm",
+    label: "Clave de IA",
+    level: has("LLM_API_KEY") ? "ok" : "warn",
+    detail: has("LLM_API_KEY") ? "Definida (se valida en la Fase 4)." : "Aún no definida.",
+    fix: has("LLM_API_KEY") ? undefined : "Hace falta para que el agente responda (Fase 4). Puedes seguir sin ella por ahora.",
+  });
+
+  return checks;
+}

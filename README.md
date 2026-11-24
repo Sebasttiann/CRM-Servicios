@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CRM Light
 
-## Getting Started
+Agenda + agente de IA por WhatsApp para negocios de servicios (clínicas dentales, estudios
+jurídicos, estética, talleres…). Una instalación = un negocio. Se adapta a tu nicho con un
+*paquete de nicho* (vocabulario, servicios, etapas, prompt del agente) sin escribir código.
 
-First, run the development server:
+> **Estado: en construcción (Fase 2 de 8).** Ya funcionan la base de datos, los paquetes de
+> nicho, el modo local, el login, el asistente de instalación y la agenda. Todavía no hay
+> bandeja de conversaciones ni agente.
+> El plan completo está en [`docs/ESPECIFICACION.md`](docs/ESPECIFICACION.md).
+
+## Probarlo en tu PC (sin cuentas, sin Docker)
+
+Necesitas [Node.js](https://nodejs.org) 22 o superior.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run local
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abre http://localhost:3000. La primera vez te pedirá crear tu cuenta de administrador y
+terminar un asistente de 2 pasos (nombre, zona horaria y nicho). El registro se cierra después
+de crear esa primera cuenta. Verás un negocio de demostración (clínica dental) con contactos,
+servicios y una cita. La base de datos es un Postgres embebido guardado en `.local/` (no se sube a Git).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Comando | Qué hace |
+|---|---|
+| `npm run local -- --reset` | Borra la base local y empieza de cero |
+| `npm run local -- --sin-datos` | Sin datos de demostración |
+| `npm run local -- --puerto 3001` | Otro puerto |
+| `npm run local -- --produccion` | Versión compilada: más rápida y sin recargas |
+| `npm run admin:reset-password` | ¿Olvidaste la contraseña? Genera una temporal |
+| `npm test` | Ejecuta las pruebas |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Qué incluye hoy
 
-## Learn More
+- Inicio de sesión (better-auth), primer administrador y asistente `/setup`.
+- **Agenda semanal**: crear citas en horarios libres, confirmar, marcar atendida o no asistió, cancelar.
+- Horario de atención por día (con turno mañana/tarde), bloqueos (feriados, vacaciones), varias agendas y servicios editables.
+- Ajustes del negocio y pantalla **Estado del sistema** (qué falta y cómo arreglarlo).
+- 24 tablas en Postgres (contactos, conversaciones, citas, servicios, agente…) con migraciones.
+- La base de datos impide por sí misma que dos citas activas se solapen.
+- Paquetes de nicho validados: **dental** y **abogados**. Aplicarlos es idempotente.
+- Modo local con Postgres embebido y datos de demostración.
+- Pruebas automáticas de las reglas de la base de datos.
 
-To learn more about Next.js, take a look at the following resources:
+## Despliegue
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Pendiente (Fase 7): Vercel + Supabase, Docker/VPS y Coolify. La app solo necesita una
+`DATABASE_URL` de Postgres.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Aviso
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Si lo usas con datos de pacientes o clientes, eres responsable de tu instalación, tus
+credenciales y de lo que el agente le responda a las personas. Revisa qué respaldos incluye tu
+plan de base de datos.

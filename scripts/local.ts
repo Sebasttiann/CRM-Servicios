@@ -1,0 +1,106 @@
+/**
+ * Modo local: prueba el CRM en tu PC sin cuentas, sin Docker y sin instalar Postgres.
+ *
+ *   npm run local                 → base embebida + datos demo + app en http://localhost:3000
+ *   npm run local -- --reset      → borra la base local y empieza de cero
+ *   npm run local -- --sin-datos  → sin datos de demostración
+ *   npm run local -- --puerto 3001
+ *   npm run local -- --produccion → compila y usa `next start` (sin recarga en caliente; más rápido y estable)
+ *
+ * Levanta PGlite (Postgres compilado a WebAssembly) guardado en .local/db y lo expone
+ * como un Postgres normal en el puerto 54329, así la app usa el mismo código que en producción.
+ */
+import { spawn, spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
+import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
+import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
+import { createDb } from "../src/db/client";
+import { runMigrations } from "../src/db/migrate";
+import { seedDemo } from "../src/db/seed";
+
+const args = process.argv.slice(2);
+const flag = (name: string) => args.includes(name);
+const option = (name: string, fallback: string) => {
+  const i = args.indexOf(name);
+  return i >= 0 && args[i + 1] ? args[i + 1] : fallback;
+};
+
+const DB_DIR = ".local/db";
+const DB_PORT = 54329;
+const APP_PORT = option("--puerto", "3000");
+const DATABASE_URL = `postgres://postgres:postgres@127.0.0.1:${DB_PORT}/postgres`;
+
+/** Secreto de sesiones del modo local: se crea una vez y se guarda en .local (no se sube a Git). */
+function localAuthSecret(): string {
+  const file = ".local/auth-secret";
+  if (existsSync(file)) return readFileSync(file, "utf8").trim();
+  const secret = randomBytes(32).toString("hex");
+  writeFileSync(file, secret);
+  return secret;
+}
+
+async function main() {
+  if (flag("--reset")) {
+    rmSync(".local", { recursive: true, force: true });
+    console.log("• Base local borrada");
+  }
+
+  mkdirSync(".local", { recursive: true });
+  console.log("• Iniciando la base de datos local…");
+  const pg = await PGlite.create({ dataDir: DB_DIR, extensions: { btree_gist } });
+  const server = new PGLiteSocketServer({ db: pg, port: DB_PORT, host: "127.0.0.1" });
+  await server.start();
+
+  console.log("• Aplicando migraciones…");
+  await runMigrations(DATABASE_URL);
+
+  if (!flag("--sin-datos")) {
+    const { db, sql } = createDb(DATABASE_URL, { max: 1 });
+    try {
+      const { seeded } = await seedDemo(db);
+      console.log(seeded ? "• Datos de demostración cargados" : "• La base ya tenía datos");
+    } finally {
+      await sql.end();
+    }
+  }
+
+  const authSecret = localAuthSecret();
+  const nextBin = require.resolve("next/dist/bin/next");
+  const prod = flag("--produccion");
+  if (prod) {
+    console.log("• Compilando la app (tarda un poco)…");
+    const build = spawnSync(process.execPath, [nextBin, "build"], { stdio: "inherit" });
+    if (build.status !== 0) throw new Error("falló la compilación (next build)");
+  }
+  console.log(`\n✓ Listo. Abre http://localhost:${APP_PORT}\n`);
+  const app = spawn(process.execPath, [nextBin, prod ? "start" : "dev", "-p", APP_PORT], {
+    stdio: "inherit",
+    env: {
+      ...process.env,
+      DATABASE_URL,
+      LOCAL_MODE: "1",
+      APP_URL: `http://localhost:${APP_PORT}`,
+      AUTH_SECRET: authSecret,
+    },
+  });
+
+  let closing = false;
+  const shutdown = async () => {
+    if (closing) return;
+    closing = true;
+    app.kill();
+    await server.stop().catch(() => {});
+    await pg.close().catch(() => {});
+    process.exit(0);
+  };
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
+  app.on("exit", shutdown);
+}
+
+main().catch((err) => {
+  console.error("✗ No se pudo iniciar el modo local:", err instanceof Error ? err.message : err);
+  process.exit(1);
+});

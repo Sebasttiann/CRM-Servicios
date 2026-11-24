@@ -1,0 +1,50 @@
+@AGENTS.md
+
+# CRM Light — guía para Claude Code
+
+Agenda + agente de IA por WhatsApp, adaptable a cualquier negocio de servicios.
+**La especificación completa está en `docs/ESPECIFICACION.md`: léela antes de cambiar el esquema, el agente o la instalación.**
+
+## Estado
+
+- **Fase 0 terminada:** esquema, migraciones, paquetes de nicho (dental, abogados), modo local, pruebas.
+- **Fase 1 terminada:** login con better-auth, primer admin (el registro se cierra solo), asistente `/setup`, Ajustes y "Estado del sistema".
+- **Fase 2 terminada:** motor de horarios (`src/scheduling/engine.ts`, función pura), agenda semanal, nueva cita, horario semanal, bloqueos, agendas (recursos) y servicios.
+- **Siguiente: Fase 3** — contactos, bandeja, pipeline y canal Simulador. Ver tabla de fases en la especificación (punto 9).
+
+## Comandos
+
+| Comando | Qué hace |
+|---|---|
+| `npm run local` | Base embebida + migraciones + datos demo + app en http://localhost:3000 (`-- --reset`, `-- --sin-datos`, `-- --puerto 3001`) |
+| `npm test` | Pruebas (Vitest). Usan Postgres en memoria con las migraciones reales |
+| `npm run typecheck` / `npm run lint` | Comprobaciones |
+| `npm run db:generate` | Genera una migración a partir de `src/db/schema.ts` |
+| `npm run db:migrate` | Aplica migraciones a `DATABASE_URL` |
+| `npm run db:seed` | Carga datos demo en `DATABASE_URL` |
+| `npm run local -- --produccion` | Modo local con `next build` + `next start` (sin recarga en caliente) |
+| `npm run admin:reset-password` | Contraseña temporal para el admin (`-- --correo x`, `-- --remoto` para `DATABASE_URL`) |
+
+## Reglas del proyecto
+
+1. **El esquema vive en `src/db/schema.ts`.** Para cambiarlo: editar → `npm run db:generate` → revisar el SQL → `npm test`. Lo que Drizzle no expresa va en migraciones escritas a mano (`drizzle-kit generate --custom`), como `drizzle/0001_constraints.sql`.
+2. **Los paquetes de nicho son datos, no código.** Formato en `src/niche/schema.ts` (Zod). Archivos en `src/niche/packs/`. Todo paquete —de archivo, de usuario o generado por IA— pasa por `applyNichePack`, que lo valida.
+3. **El modelo de IA nunca toca la base de datos.** Solo llama herramientas validadas; el servidor inyecta `contact_id` y `conversation_id`.
+4. **Invariantes que no se rompen** (cada una con prueba): solo se reserva un horario ofrecido; nunca se confirma una cita que no se creó; dos citas activas no se solapan; el agente no ve datos de otros contactos; un mensaje del proveedor se procesa una sola vez.
+5. **Postgres estándar.** No usar el cliente de Supabase en el navegador ni funciones exclusivas de Supabase fuera de `docs/` y los scripts de despliegue.
+6. **Sin secretos en el repo.** Solo `.env.example`. Nunca imprimir claves en logs.
+7. **Textos de la interfaz en español; nombres de código y tablas en inglés.**
+8. **Cada página y cada acción protegida llama a `requireStaff()` / `requireAdmin()` (`src/lib/session.ts`) por sí misma.** El layout también redirige, pero no basta: la página se ejecuta en paralelo y puede filtrar datos (pasó con el Inicio). Una página nueva del panel va en `src/app/(app)/`.
+9. **Solo el primer usuario puede registrarse.** Lo exige un hook en `src/lib/auth.ts`, no la interfaz; añadir personal (Fase posterior) debe pasar por una invitación del admin, nunca abriendo el registro.
+10. **Las citas solo se crean con `bookAppointment` (`src/scheduling/availability.ts`)**, que exige que el horario salga del motor. El motor no usa la hora del servidor: todo se calcula en la zona del negocio con `src/scheduling/time.ts`. Para un cambio en el motor, primero la prueba en `tests/scheduling.test.ts`.
+
+## Cosas que sorprenden
+
+- **Next.js 16 con Cache Components activado.** Cualquier lectura a la base debe estar dentro de `<Suspense>` o llamar antes a `await connection()` (de `next/server`). Antes de escribir código de Next, lee la guía en `node_modules/next/dist/docs/` (ver AGENTS.md).
+- **El proyecto es CommonJS** (sin `"type": "module"`): los scripts con `tsx` no admiten `await` en el nivel superior ni `import.meta`. Envuelve en `async function main()`.
+- **El modo local (PGlite) acepta una sola conexión.** Por eso `getDb()` guarda la conexión en `globalThis` y usa `max: 1` cuando `LOCAL_MODE=1`. No crear conexiones nuevas por ruta.
+- **Con el pooler de Supabase** hay que usar `prepare: false` (ya está en `src/db/client.ts`).
+- En Windows, `Ctrl+C` sobre `npm run local` puede dejar procesos de Node vivos en los puertos 3000 y 54329; ciérralos antes de reiniciar.
+- **Auth y Cache Components:** las páginas del panel declaran `export const instant = false` (dependen de la sesión). El inicio y cierre de sesión van por el cliente de better-auth (`/api/auth/*`) para que aplique la limitación de intentos; el resto de formularios usan Server Actions.
+- **Lanzar `npm run local` desde una herramienta/script:** hazlo desde un terminal normal o PowerShell. Lanzado en segundo plano desde un subshell de Git Bash, Turbopack falla con `exit code 0xc0000142` al arrancar el procesador de CSS.
+- Clonar en una ruta corta: con carpetas muy anidadas el compilador puede fallar por el límite de caracteres de Windows.
