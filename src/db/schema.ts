@@ -562,6 +562,10 @@ export const agentConfig = pgTable(
     debounceSeconds: smallint("debounce_seconds").notNull().default(6),
     /** Tope diario de gasto en IA (centavos). */
     dailyBudgetCents: integer("daily_budget_cents").notNull().default(200),
+    /** Clave de la API de IA cifrada con ENCRYPTION_KEY (alternativa a la variable LLM_API_KEY). */
+    llmApiKeyEncrypted: text("llm_api_key_encrypted"),
+    /** URL de la API compatible con OpenAI. Vacío = LLM_BASE_URL u OpenRouter. */
+    llmBaseUrl: text("llm_base_url"),
   },
   (t) => [check("agent_config_single_row", sql`${t.id}`)],
 );

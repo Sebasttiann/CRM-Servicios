@@ -4,9 +4,9 @@ Agenda + agente de IA por WhatsApp para negocios de servicios (clínicas dentale
 jurídicos, estética, talleres…). Una instalación = un negocio. Se adapta a tu nicho con un
 *paquete de nicho* (vocabulario, servicios, etapas, prompt del agente) sin escribir código.
 
-> **Estado: en construcción (Fase 2 de 8).** Ya funcionan la base de datos, los paquetes de
-> nicho, el modo local, el login, el asistente de instalación y la agenda. Todavía no hay
-> bandeja de conversaciones ni agente.
+> **Estado: en construcción (Fase 4 de 8).** Ya funcionan el login, el asistente de
+> instalación, la agenda, los contactos, el pipeline, la bandeja, el Simulador y el agente de
+> IA. Todavía no hay conexión con WhatsApp.
 > El plan completo está en [`docs/ESPECIFICACION.md`](docs/ESPECIFICACION.md).
 
 ## Probarlo en tu PC (sin cuentas, sin Docker)
@@ -36,6 +36,12 @@ servicios y una cita. La base de datos es un Postgres embebido guardado en `.loc
 
 - Inicio de sesión (better-auth), primer administrador y asistente `/setup`.
 - **Agenda semanal**: crear citas en horarios libres, confirmar, marcar atendida o no asistió, cancelar.
+- **Contactos** con búsqueda, campos propios de tu nicho y línea de tiempo (notas, citas, cambios de etapa).
+- **Pipeline** por etapas y **Bandeja** de conversaciones que se actualiza sola.
+- **Simulador**: escribe como si fueras un cliente y prueba todo sin conectar WhatsApp.
+- **Agente de IA** que ofrece horarios reales, agenda, cancela y deriva a una persona. Solo reserva
+  horarios que el sistema ofreció y la confirmación la escribe el sistema, no la IA. Se configura en
+  Ajustes → Agente IA con una clave de OpenRouter (u otra API compatible con OpenAI).
 - Horario de atención por día (con turno mañana/tarde), bloqueos (feriados, vacaciones), varias agendas y servicios editables.
 - Ajustes del negocio y pantalla **Estado del sistema** (qué falta y cómo arreglarlo).
 - 24 tablas en Postgres (contactos, conversaciones, citas, servicios, agente…) con migraciones.

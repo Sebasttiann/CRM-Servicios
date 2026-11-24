@@ -17,11 +17,11 @@ const statusSchema = z.object({
 });
 
 export async function changeStatusAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireStaff();
+  const me = await requireStaff();
   const parsed = statusSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: "Datos no válidos." };
   try {
-    await setAppointmentStatus(getDb(), parsed.data.id, parsed.data.status, parsed.data.reason);
+    await setAppointmentStatus(getDb(), parsed.data.id, parsed.data.status, parsed.data.reason, me.staffId);
   } catch (err) {
     if (err instanceof SchedulingError) return { error: err.message };
     throw err;

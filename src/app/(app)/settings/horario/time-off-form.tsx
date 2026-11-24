@@ -2,12 +2,13 @@
 
 import { useActionState } from "react";
 import { Field, FormMessage, SubmitButton, TextInput, inputClass } from "@/components/form";
+import { cardClass, cx } from "@/components/ui";
 import { addTimeOffAction } from "./actions";
 
 export function TimeOffForm({ resources, defaultDay }: { resources: { id: string; name: string }[]; defaultDay: string }) {
   const [state, action] = useActionState(addTimeOffAction, {});
   return (
-    <form action={action} className="space-y-3 rounded-xl border border-black/10 p-4 dark:border-white/15">
+    <form action={action} className={cx(cardClass, "space-y-3")}>
       <h3 className="font-medium">Agregar bloqueo</h3>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Desde">

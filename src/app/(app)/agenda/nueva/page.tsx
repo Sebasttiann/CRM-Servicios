@@ -10,6 +10,7 @@ import { terminologyOf } from "@/lib/terminology";
 import { findSlots, getBusiness } from "@/scheduling/availability";
 import { uniqueStarts } from "@/scheduling/engine";
 import { addDays, dateKey, localDateOf, parseDateKey, startOfLocalDay } from "@/scheduling/time";
+import { buttonClass, cardClass, cx, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { BookForm } from "./book-form";
 
 export const metadata = { title: "Nueva cita · CRM Light" };
@@ -39,12 +40,13 @@ export default async function NewAppointmentPage({ searchParams }: PageProps<"/a
       ? params.servicio
       : activeServices[0]?.id;
   const service = activeServices.find((s) => s.id === serviceId);
+  const preselected = typeof params.contacto === "string" ? params.contacto : undefined;
 
   if (!service) {
     return (
-      <p className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-900">
+      <Notice tone="amber">
         No hay servicios activos. Créalos en <Link href="/settings/servicios" className="underline">Ajustes → Servicios</Link>.
-      </p>
+      </Notice>
     );
   }
 
@@ -69,13 +71,10 @@ export default async function NewAppointmentPage({ searchParams }: PageProps<"/a
 
   return (
     <div className="max-w-2xl space-y-6">
-      <div>
-        <Link href="/agenda" className="text-sm opacity-70 hover:underline">← Agenda</Link>
-        <h1 className="text-2xl font-bold">Nueva {words.appointment.toLowerCase()}</h1>
-      </div>
+      <PageHeader title={`Nueva ${words.appointment.toLowerCase()}`} back={{ href: "/agenda", label: "Agenda" }} />
 
       {/* Paso 1: servicio y día (GET: cambia la URL y recalcula los horarios) */}
-      <form className="grid gap-3 rounded-xl border border-black/10 p-4 sm:grid-cols-[1fr_auto_auto] sm:items-end dark:border-white/15">
+      <form className={cx(cardClass, "grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end")}>
         <label className="block space-y-1">
           <span className="text-sm font-medium">{words.service}</span>
           <select name="servicio" defaultValue={service.id} className={inputClass}>
@@ -90,27 +89,29 @@ export default async function NewAppointmentPage({ searchParams }: PageProps<"/a
           <span className="text-sm font-medium">Día</span>
           <input type="date" name="fecha" defaultValue={dateKey(day)} min={dateKey(today)} className={inputClass} />
         </label>
-        <button type="submit" className="rounded-lg border border-black/15 px-4 py-2 text-sm hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10">
+        {preselected ? <input type="hidden" name="contacto" value={preselected} /> : null}
+        <button type="submit" className={buttonClass({ variant: "secondary", size: "lg" })}>
           Ver horarios
         </button>
       </form>
 
       <div className="flex items-center justify-between text-sm">
-        <Link href={`/agenda/nueva?servicio=${service.id}&fecha=${dateKey(addDays(day, -1))}`} className="hover:underline">← Día anterior</Link>
+        <Link href={`/agenda/nueva?servicio=${service.id}&fecha=${dateKey(addDays(day, -1))}${preselected ? `&contacto=${preselected}` : ""}`} className="hover:underline">← Día anterior</Link>
         <span className="font-medium first-letter:uppercase">{formatDayLabel(day)}</span>
-        <Link href={`/agenda/nueva?servicio=${service.id}&fecha=${dateKey(addDays(day, 1))}`} className="hover:underline">Día siguiente →</Link>
+        <Link href={`/agenda/nueva?servicio=${service.id}&fecha=${dateKey(addDays(day, 1))}${preselected ? `&contacto=${preselected}` : ""}`} className="hover:underline">Día siguiente →</Link>
       </div>
 
       {slots.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-black/20 p-4 text-sm opacity-70 dark:border-white/25">
+        <EmptyState>
           No hay horarios libres ese día para {service.name}. Prueba otro día o revisa el{" "}
           <Link href="/settings/horario" className="underline">horario de atención</Link>.
-        </p>
+        </EmptyState>
       ) : (
         <BookForm
           key={`${service.id}-${dateKey(day)}`}
           serviceId={service.id}
           contactWord={words.contact}
+          defaultContactId={contactRows.some((c) => c.id === preselected) ? preselected : undefined}
           slots={slots.map((s) => ({
             value: `${s.resourceId}|${s.startsAt.toISOString()}`,
             label: multi ? `${formatTime(s.startsAt, tz)} · ${resourceName.get(s.resourceId)}` : formatTime(s.startsAt, tz),

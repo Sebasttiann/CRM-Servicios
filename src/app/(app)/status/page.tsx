@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { requireStaff } from "@/lib/session";
 import { runSystemChecks, type CheckLevel } from "@/lib/system-checks";
+import { ListBox, PageHeader } from "@/components/ui";
 
 export const metadata = { title: "Estado del sistema · CRM Light" };
 // Página de panel: depende de la sesión, bloquea en el servidor.
@@ -20,13 +21,11 @@ export default async function StatusPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Estado del sistema</h1>
-        <p className="text-sm opacity-70">
-          {problems === 0 ? "Todo está en orden." : `${problems} punto(s) requieren atención.`}
-        </p>
-      </div>
-      <ul className="divide-y divide-black/10 rounded-xl border border-black/10 dark:divide-white/15 dark:border-white/15">
+      <PageHeader
+        title="Estado del sistema"
+        description={problems === 0 ? "Todo está en orden." : `${problems} punto(s) requieren atención.`}
+      />
+      <ListBox>
         {checks.map((c) => (
           <li key={c.id} className="flex gap-3 p-4">
             <span className={`mt-0.5 w-5 text-center font-bold ${icon[c.level].className}`} title={icon[c.level].label} aria-label={icon[c.level].label}>
@@ -39,7 +38,7 @@ export default async function StatusPage() {
             </div>
           </li>
         ))}
-      </ul>
+      </ListBox>
     </div>
   );
 }

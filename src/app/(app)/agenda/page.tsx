@@ -1,8 +1,7 @@
-import Link from "next/link";
 import { connection } from "next/server";
 import { and, asc, eq, gt, isNull, lt, or } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { appointments, contacts, resources, services, timeOff, type AppointmentStatus } from "@/db/schema";
+import { appointments, contacts, resources, services, timeOff } from "@/db/schema";
 import { formatDayLabel, formatTime } from "@/lib/format";
 import { requireStaff } from "@/lib/session";
 import { terminologyOf } from "@/lib/terminology";
@@ -15,19 +14,16 @@ import {
   startOfLocalDay,
   startOfWeek,
 } from "@/scheduling/time";
+import { AppointmentBadge } from "@/components/appointment-status";
+import { ButtonLink, Muted, PageHeader } from "@/components/ui";
 import { StatusActions } from "./status-actions";
+
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export const metadata = { title: "Agenda · CRM Light" };
 // Página de panel: depende de la sesión, bloquea en el servidor.
 export const instant = false;
 
-const STATUS: Record<AppointmentStatus, { label: string; className: string }> = {
-  scheduled: { label: "Agendada", className: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200" },
-  confirmed: { label: "Confirmada", className: "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200" },
-  completed: { label: "Atendida", className: "bg-black/10 text-black/70 dark:bg-white/10 dark:text-white/70" },
-  no_show: { label: "No asistió", className: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200" },
-  cancelled: { label: "Cancelada", className: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200" },
-};
 
 export default async function AgendaPage({ searchParams }: PageProps<"/agenda">) {
   await connection();
@@ -83,28 +79,18 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Agenda</h1>
-          <p className="text-sm opacity-70 first-letter:uppercase">
-            {label} · {active} {active === 1 ? `${words.appointment.toLowerCase()} activa` : `${words.appointment.toLowerCase()}s activas`}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <Link href={`/agenda?semana=${dateKey(addDays(monday, -7))}`} className="rounded-lg border border-black/15 px-3 py-1.5 hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10">
-            ← Anterior
-          </Link>
-          <Link href="/agenda" className="rounded-lg border border-black/15 px-3 py-1.5 hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10">
-            Hoy
-          </Link>
-          <Link href={`/agenda?semana=${dateKey(addDays(monday, 7))}`} className="rounded-lg border border-black/15 px-3 py-1.5 hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10">
-            Siguiente →
-          </Link>
-          <Link href="/agenda/nueva" className="rounded-lg bg-blue-600 px-3 py-1.5 font-medium text-white hover:bg-blue-700">
-            + Nueva {words.appointment.toLowerCase()}
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        title="Agenda"
+        description={`${capitalize(label)} · ${active} ${active === 1 ? `${words.appointment.toLowerCase()} activa` : `${words.appointment.toLowerCase()}s activas`}`}
+        actions={
+          <>
+            <ButtonLink variant="secondary" href={`/agenda?semana=${dateKey(addDays(monday, -7))}`}>← Anterior</ButtonLink>
+            <ButtonLink variant="secondary" href="/agenda">Hoy</ButtonLink>
+            <ButtonLink variant="secondary" href={`/agenda?semana=${dateKey(addDays(monday, 7))}`}>Siguiente →</ButtonLink>
+            <ButtonLink href="/agenda/nueva">+ Nueva {words.appointment.toLowerCase()}</ButtonLink>
+          </>
+        }
+      />
 
       <div className="space-y-3">
         {days.map((day) => {
@@ -128,7 +114,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
                 </p>
               ))}
               {items.length === 0 ? (
-                <p className="text-sm opacity-50">Sin {words.appointment.toLowerCase()}s.</p>
+                <Muted>Sin {words.appointment.toLowerCase()}s.</Muted>
               ) : (
                 <ul className="divide-y divide-black/10 dark:divide-white/10">
                   {items.map((a) => (
@@ -147,7 +133,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
                           {a.notes ? ` · ${a.notes}` : ""}
                         </p>
                       </div>
-                      <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS[a.status].className}`}>{STATUS[a.status].label}</span>
+                      <AppointmentBadge status={a.status} />
                       <div className="w-full sm:w-auto">
                         <StatusActions id={a.id} status={a.status} />
                       </div>

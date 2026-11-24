@@ -10,7 +10,9 @@ Agenda + agente de IA por WhatsApp, adaptable a cualquier negocio de servicios.
 - **Fase 0 terminada:** esquema, migraciones, paquetes de nicho (dental, abogados), modo local, pruebas.
 - **Fase 1 terminada:** login con better-auth, primer admin (el registro se cierra solo), asistente `/setup`, Ajustes y "Estado del sistema".
 - **Fase 2 terminada:** motor de horarios (`src/scheduling/engine.ts`, función pura), agenda semanal, nueva cita, horario semanal, bloqueos, agendas (recursos) y servicios.
-- **Siguiente: Fase 3** — contactos, bandeja, pipeline y canal Simulador. Ver tabla de fases en la especificación (punto 9).
+- **Fase 3 terminada:** contactos (lista, búsqueda, ficha con línea de tiempo y campos del nicho), pipeline, bandeja y Simulador. Mensajes entrantes por `receiveInbound` (`src/crm/messaging.ts`); adaptadores de canal en `src/channels/`.
+- **Fase 4 terminada:** agente (`src/agent/`): cliente OpenAI-compatible, 11 herramientas validadas, ejecutor con las reglas, cola con debounce y Ajustes → Agente IA (clave cifrada, FAQ, registro de respuestas).
+- **Siguiente: Fase 5** — adaptador Zernio, webhooks, ventana 24 h, recordatorios y tick. Ver tabla de fases en la especificación (punto 9).
 
 ## Comandos
 
@@ -37,6 +39,7 @@ Agenda + agente de IA por WhatsApp, adaptable a cualquier negocio de servicios.
 8. **Cada página y cada acción protegida llama a `requireStaff()` / `requireAdmin()` (`src/lib/session.ts`) por sí misma.** El layout también redirige, pero no basta: la página se ejecuta en paralelo y puede filtrar datos (pasó con el Inicio). Una página nueva del panel va en `src/app/(app)/`.
 9. **Solo el primer usuario puede registrarse.** Lo exige un hook en `src/lib/auth.ts`, no la interfaz; añadir personal (Fase posterior) debe pasar por una invitación del admin, nunca abriendo el registro.
 10. **Las citas solo se crean con `bookAppointment` (`src/scheduling/availability.ts`)**, que exige que el horario salga del motor. El motor no usa la hora del servidor: todo se calcula en la zona del negocio con `src/scheduling/time.ts`. Para un cambio en el motor, primero la prueba en `tests/scheduling.test.ts`.
+11. **Estilos repetidos solo en `src/components/ui.tsx`** (`ButtonLink`, `Chip`, `Badge`, `Notice`, `Card`, `ListBox`, `PageHeader`…). En una pantalla nueva, úsalos en vez de copiar clases de Tailwind: el rediseño de la Fase 6D se hace en ese archivo. Los pendientes de UX se anotan en la especificación (punto 9).
 
 ## Cosas que sorprenden
 
@@ -47,4 +50,8 @@ Agenda + agente de IA por WhatsApp, adaptable a cualquier negocio de servicios.
 - En Windows, `Ctrl+C` sobre `npm run local` puede dejar procesos de Node vivos en los puertos 3000 y 54329; ciérralos antes de reiniciar.
 - **Auth y Cache Components:** las páginas del panel declaran `export const instant = false` (dependen de la sesión). El inicio y cierre de sesión van por el cliente de better-auth (`/api/auth/*`) para que aplique la limitación de intentos; el resto de formularios usan Server Actions.
 - **Lanzar `npm run local` desde una herramienta/script:** hazlo desde un terminal normal o PowerShell. Lanzado en segundo plano desde un subshell de Git Bash, Turbopack falla con `exit code 0xc0000142` al arrancar el procesador de CSS.
+- **Probar el agente sin gastar:** `tests/agent.test.ts` usa un modelo simulado (`fakeLlm`) que sigue un guion. Toda regla nueva del agente necesita una prueba ahí. El modelo real solo se usa en la app.
+- **El agente responde en segundo plano** con `after()` (`src/agent/schedule.ts`) tras el debounce; `/api/agent/process` (con `CRON_SECRET`) procesa lo pendiente si algo quedó colgado.
+- **Todo mensaje entrante pasa por `receiveInbound`** (Simulador hoy, webhooks en la Fase 5): es la que garantiza que un mensaje del proveedor se guarde una sola vez. No insertes en `messages` por otro camino.
+- **Saltos de línea:** `.gitattributes` fuerza LF también en Windows. Si algún archivo aparece en CRLF, los scripts que buscan `\n` fallan en silencio: haz que tus reemplazos fallen si no encuentran el texto.
 - Clonar en una ruta corta: con carpetas muy anidadas el compilador puede fallar por el límite de caracteres de Windows.

@@ -6,6 +6,9 @@ import { getTableName, is, sql } from "drizzle-orm";
 import { PgTable } from "drizzle-orm/pg-core";
 import { getDb } from "@/db/client";
 import * as schema from "@/db/schema";
+import { desc } from "drizzle-orm";
+import { agentRuns } from "@/db/schema";
+import { getAgentSettings, resolveLlmCredentials } from "@/agent/settings";
 import { isValidTimezone } from "./timezones";
 
 export type CheckLevel = "ok" | "warn" | "error";
@@ -125,14 +128,37 @@ export async function runSystemChecks(): Promise<Check[]> {
       : { id: "app-url", label: "APP_URL", level: "warn", detail: appUrl ? "Apunta a localhost." : "Falta.", fix: "Pon la URL pública de tu app (https://…). Sin ella, el inicio de sesión puede ser rechazado." },
   );
 
-  // 5. Lo que llega en fases posteriores (informativo)
-  checks.push({
-    id: "llm",
-    label: "Clave de IA",
-    level: has("LLM_API_KEY") ? "ok" : "warn",
-    detail: has("LLM_API_KEY") ? "Definida (se valida en la Fase 4)." : "Aún no definida.",
-    fix: has("LLM_API_KEY") ? undefined : "Hace falta para que el agente responda (Fase 4). Puedes seguir sin ella por ahora.",
-  });
+  // 5. Agente de IA
+  try {
+    const settings = await getAgentSettings(db);
+    const creds = resolveLlmCredentials(settings);
+    checks.push(
+      creds && settings?.model
+        ? { id: "llm", label: "Clave y modelo de IA", level: "ok", detail: `Modelo ${settings.model} (clave ${creds.source === "base" ? "guardada cifrada" : "en LLM_API_KEY"}).` }
+        : {
+            id: "llm",
+            label: "Clave y modelo de IA",
+            level: "warn",
+            detail: !creds ? "No hay clave de IA." : "Falta el nombre del modelo.",
+            fix: "Configúralos en Ajustes → Agente IA y usa “Probar conexión”.",
+          },
+    );
+    checks.push(
+      settings?.enabled
+        ? { id: "agent", label: "Agente activado", level: "ok", detail: `${settings.name} responde los mensajes nuevos.` }
+        : { id: "agent", label: "Agente activado", level: "warn", detail: "Está desactivado: nadie responde automáticamente.", fix: "Actívalo en Ajustes → Agente IA." },
+    );
+    const [last] = await db.select().from(agentRuns).orderBy(desc(agentRuns.createdAt)).limit(1);
+    if (last) {
+      checks.push(
+        last.outcome === "error"
+          ? { id: "agent-last", label: "Última respuesta del agente", level: "error", detail: last.error ?? "Error", fix: "Revisa Ajustes → Agente IA (clave, saldo y modelo)." }
+          : { id: "agent-last", label: "Última respuesta del agente", level: "ok", detail: `Sin errores (${last.createdAt.toISOString().slice(0, 16).replace("T", " ")} UTC).` },
+      );
+    }
+  } catch {
+    checks.push({ id: "llm", label: "Agente de IA", level: "error", detail: "No se pudo leer su configuración." });
+  }
 
   return checks;
 }

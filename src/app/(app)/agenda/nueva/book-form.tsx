@@ -9,11 +9,12 @@ type Props = {
   slots: { value: string; label: string }[];
   contacts: { id: string; label: string }[];
   contactWord: string;
+  defaultContactId?: string;
 };
 
-export function BookForm({ serviceId, slots, contacts, contactWord }: Props) {
+export function BookForm({ serviceId, slots, contacts, contactWord, defaultContactId }: Props) {
   const [state, action] = useActionState(bookAction, {});
-  const [contactId, setContactId] = useState(contacts.length ? "" : "new");
+  const [contactId, setContactId] = useState(defaultContactId ?? (contacts.length ? "" : "new"));
 
   return (
     <form action={action} className="space-y-6">

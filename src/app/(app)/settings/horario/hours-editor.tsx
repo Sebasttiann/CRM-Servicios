@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { FormMessage, SubmitButton, inputClass } from "@/components/form";
+import { ListBox } from "@/components/ui";
 import { saveHoursAction } from "./actions";
 
 type Range = { start: string; end: string };
@@ -40,7 +41,7 @@ export function HoursEditor({ resourceId, rules }: { resourceId: string; rules: 
     <form action={action} className="space-y-4">
       <input type="hidden" name="resourceId" value={resourceId} />
       <input type="hidden" name="rules" value={serialized} />
-      <ul className="divide-y divide-black/10 rounded-xl border border-black/10 dark:divide-white/10 dark:border-white/15">
+      <ListBox>
         {DAYS.map((d) => {
           const ranges = week[d.weekday];
           const open = ranges.length > 0;
@@ -101,7 +102,7 @@ export function HoursEditor({ resourceId, rules }: { resourceId: string; rules: 
             </li>
           );
         })}
-      </ul>
+      </ListBox>
       <FormMessage error={state.error} ok={state.ok ? "Horario guardado." : undefined} />
       <SubmitButton>Guardar horario</SubmitButton>
     </form>

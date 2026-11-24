@@ -32,9 +32,8 @@ const DB_PORT = 54329;
 const APP_PORT = option("--puerto", "3000");
 const DATABASE_URL = `postgres://postgres:postgres@127.0.0.1:${DB_PORT}/postgres`;
 
-/** Secreto de sesiones del modo local: se crea una vez y se guarda en .local (no se sube a Git). */
-function localAuthSecret(): string {
-  const file = ".local/auth-secret";
+/** Secretos del modo local: se crean una vez y se guardan en .local (no se suben a Git). */
+function localSecret(file: string): string {
   if (existsSync(file)) return readFileSync(file, "utf8").trim();
   const secret = randomBytes(32).toString("hex");
   writeFileSync(file, secret);
@@ -66,7 +65,8 @@ async function main() {
     }
   }
 
-  const authSecret = localAuthSecret();
+  const authSecret = localSecret(".local/auth-secret");
+  const encryptionKey = localSecret(".local/encryption-key");
   const nextBin = require.resolve("next/dist/bin/next");
   const prod = flag("--produccion");
   if (prod) {
@@ -83,6 +83,7 @@ async function main() {
       LOCAL_MODE: "1",
       APP_URL: `http://localhost:${APP_PORT}`,
       AUTH_SECRET: authSecret,
+      ENCRYPTION_KEY: process.env.ENCRYPTION_KEY || encryptionKey,
     },
   });
 

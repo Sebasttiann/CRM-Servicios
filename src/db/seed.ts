@@ -65,6 +65,8 @@ export async function seedDemo(
       contactId: ana.id,
       channel: "simulator",
       provider: "simulator",
+      externalId: `sim-${ana.id}`, // mismo formato que usa el Simulador
+      unreadCount: 1,
       lastInboundAt: new Date(),
       lastMessageAt: new Date(),
     })

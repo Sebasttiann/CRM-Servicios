@@ -3,6 +3,8 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  /* Controles nativos (select, fecha, barras de desplazamiento) en el tema del sistema. */
+  color-scheme: light dark;
 }
 
 @theme inline {

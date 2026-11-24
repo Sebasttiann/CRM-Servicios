@@ -527,8 +527,26 @@ canal conectado, último latido del cron, última respuesta del agente. Cada ❌
 | 4 | Agente: ejecutor, herramientas, prompt, reglas | Las 8 reglas tienen prueba; agenda de punta a punta en el Simulador |
 | 5 | Adaptador Zernio, webhooks, ventana 24 h, recordatorios, tick | Un WhatsApp real agenda y llega el recordatorio |
 | 6 | Paquetes de nicho (dental, abogados) + generador con IA | Cambiar de nicho desde el navegador |
+| 6D | **Diseño**: identidad visual, sistema de componentes (`src/components/ui.tsx`), móvil, estados vacíos, color de marca, accesibilidad y la lista de pendientes de UX | Todas las pantallas revisadas en escritorio y móvil, claro y oscuro; lista de UX vacía o pospuesta a propósito |
 | 7 | Despliegue: botón Vercel, Docker, Coolify, Estado del sistema, `setup.sql` | Las 3 rutas probadas en cuenta limpia |
 | 8 | Skills de Claude Code, README, guía de errores, grabación | Alguien ajeno lo instala siguiendo solo la guía |
+
+**Por qué el diseño va después de la Fase 6:** las Fases 4 a 6 todavía agregan pantallas
+(agente, WhatsApp, editor de nichos). Pulir antes obligaría a rehacer. Para que ese pulido sea
+barato, todo estilo repetido vive en `src/components/ui.tsx` (botones, chips, etiquetas,
+avisos, tarjetas, listas, encabezados): el rediseño se hace ahí y se aplica a toda la app.
+
+### Pendientes de UX (se resuelven en la Fase 6D)
+
+Se anotan aquí mientras se construye, para no perderlos:
+
+- El **color de marca** de Ajustes todavía no se usa en la interfaz.
+- **Pipeline**: las tarjetas se mueven con un selector; falta arrastrar y soltar.
+- **Nueva cita**: elegir a la persona es una lista simple; falta un buscador.
+- **Menú en móvil**: es una fila que se desplaza de lado; evaluar menú inferior o desplegable.
+- **Agenda**: vista de lista por día; evaluar una vista de cuadrícula por horas.
+- **Tiempo real**: la bandeja se refresca cada 4 s; evaluar indicador de "escribiendo" o de mensaje nuevo.
+- Revisar contraste, tamaños táctiles y textos alternativos (accesibilidad).
 
 **Skills previstas:** `instalar`, `adaptar-a-nicho`, `crear-modulo`, `conectar-whatsapp`,
 `deploy-vercel`, `deploy-vps`, `probar-instancia`.

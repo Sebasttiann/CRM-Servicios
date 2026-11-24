@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { Field, FormMessage, SubmitButton, TextInput } from "@/components/form";
+import { cardClass, cx } from "@/components/ui";
 import { saveServiceAction } from "./actions";
 
 type Service = {
@@ -19,7 +20,7 @@ export function ServiceForm({ service, currency }: { service?: Service; currency
   const [state, action] = useActionState(saveServiceAction, {});
   const isNew = !service;
   return (
-    <form action={action} className={`space-y-3 rounded-xl border p-4 ${service && !service.active ? "border-dashed opacity-70" : ""} border-black/10 dark:border-white/15`}>
+    <form action={action} className={cx(cardClass, "space-y-3", service && !service.active && "border-dashed opacity-70")}>
       {service ? <input type="hidden" name="id" value={service.id} /> : null}
       <div className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr_1fr]">
         <Field label="Nombre">

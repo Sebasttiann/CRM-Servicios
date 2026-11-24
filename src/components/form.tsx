@@ -2,6 +2,7 @@
 /** Piezas pequeñas de formulario compartidas por login, asistente y ajustes. */
 import { useFormStatus } from "react-dom";
 import type { ComponentProps, ReactNode } from "react";
+import { buttonClass, cx, Notice, type ButtonVariant } from "./ui";
 
 export const inputClass =
   "w-full rounded-lg border border-black/15 bg-transparent px-3 py-2 text-sm outline-none " +
@@ -30,48 +31,40 @@ export function TextInput(props: ComponentProps<"input">) {
 }
 
 export function FormMessage({ error, ok, warning }: { error?: string; ok?: string; warning?: string }) {
-  if (error) {
-    return (
-      <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">
-        {error}
-      </p>
-    );
-  }
-  if (warning) {
-    return (
-      <p role="status" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
-        {warning}
-      </p>
-    );
-  }
-  if (ok) {
-    return (
-      <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800 dark:bg-green-950 dark:text-green-200">
-        {ok}
-      </p>
-    );
-  }
+  if (error) return <Notice tone="red" role="alert">{error}</Notice>;
+  if (warning) return <Notice tone="amber" role="status">{warning}</Notice>;
+  if (ok) return <Notice tone="green" role="status">{ok}</Notice>;
   return null;
 }
 
-const buttonClass =
-  "rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 " +
-  "disabled:cursor-not-allowed disabled:opacity-60";
-
 /** Botón para <form action={...}>: se desactiva mientras se envía. */
-export function SubmitButton({ children, pending }: { children: ReactNode; pending?: string }) {
+export function SubmitButton({
+  children,
+  pending,
+  variant = "primary",
+}: {
+  children: ReactNode;
+  pending?: string;
+  variant?: ButtonVariant;
+}) {
   const status = useFormStatus();
   return (
-    <button type="submit" disabled={status.pending} className={buttonClass}>
+    <button type="submit" disabled={status.pending} className={buttonClass({ variant, size: "lg" })}>
       {status.pending ? (pending ?? "Guardando…") : children}
     </button>
   );
 }
 
 /** Botón para formularios que se envían con onSubmit (cliente de better-auth). */
-export function Button({ busy, children, ...rest }: ComponentProps<"button"> & { busy?: boolean }) {
+export function Button({
+  busy,
+  children,
+  className,
+  variant = "primary",
+  ...rest
+}: ComponentProps<"button"> & { busy?: boolean; variant?: ButtonVariant }) {
   return (
-    <button {...rest} disabled={busy || rest.disabled} className={buttonClass}>
+    <button {...rest} disabled={busy || rest.disabled} className={cx(buttonClass({ variant, size: "lg" }), className)}>
       {children}
     </button>
   );

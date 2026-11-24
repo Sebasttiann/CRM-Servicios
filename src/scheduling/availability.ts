@@ -16,7 +16,9 @@ import {
   type AppointmentSource,
   type AppointmentStatus,
 } from "@/db/schema";
+import { logActivity } from "@/crm/activities";
 import { computeSlots, type Slot } from "./engine";
+import { formatMinutes, wallClock } from "./time";
 
 const DAY = 24 * 60 * 60 * 1000;
 export const ACTIVE_STATUSES = ["scheduled", "confirmed"] as const satisfies AppointmentStatus[];
@@ -137,6 +139,12 @@ function isOverlapViolation(err: unknown): boolean {
   return false;
 }
 
+/** "lun 2 mar, 09:30" en la zona del negocio (para la línea de tiempo). */
+function when(timezone: string, instant: Date) {
+  const w = wallClock(timezone, instant);
+  return `${String(w.day).padStart(2, "0")}/${String(w.month).padStart(2, "0")}/${w.year} ${formatMinutes(w.minuteOfDay)}`;
+}
+
 export type BookInput = {
   contactId: string;
   serviceId: string;
@@ -184,6 +192,13 @@ export async function bookAppointment(db: Db, input: BookInput) {
         notes: input.notes?.trim() || null,
       })
       .returning();
+    const { timezone } = await getBusiness(db);
+    await logActivity(db, {
+      contactId: input.contactId,
+      kind: "appointment",
+      body: `Cita agendada: ${service.name}, ${when(timezone, slot.startsAt)}`,
+      actor: input.source === "agent" ? "agent" : (input.createdBy ?? "system"),
+    });
     return created;
   } catch (err) {
     if (isOverlapViolation(err)) {
@@ -201,12 +216,20 @@ const STATUS_CHANGES: Record<AppointmentStatus, AppointmentStatus[]> = {
   cancelled: [],
 };
 
+const STATUS_LOG: Partial<Record<AppointmentStatus, string>> = {
+  confirmed: "Cita confirmada",
+  cancelled: "Cita cancelada",
+  completed: "Cita atendida",
+  no_show: "No asistió a la cita",
+};
+
 /** Cambia el estado de una cita validando la transición. Reactivarla puede chocar con otra. */
 export async function setAppointmentStatus(
   db: Db,
   id: string,
   status: AppointmentStatus,
   cancelReason?: string | null,
+  actor = "system",
 ) {
   const [current] = await db.select().from(appointments).where(eq(appointments.id, id));
   if (!current) throw new SchedulingError("NOT_FOUND", "La cita no existe.");
@@ -224,6 +247,17 @@ export async function setAppointmentStatus(
       })
       .where(eq(appointments.id, id))
       .returning();
+    const label = STATUS_LOG[status];
+    if (label) {
+      const { timezone } = await getBusiness(db);
+      const reason = status === "cancelled" && cancelReason?.trim() ? ` (${cancelReason.trim()})` : "";
+      await logActivity(db, {
+        contactId: current.contactId,
+        kind: "appointment",
+        body: `${label}: ${when(timezone, current.startsAt)}${reason}`,
+        actor,
+      });
+    }
     return updated;
   } catch (err) {
     if (isOverlapViolation(err)) {

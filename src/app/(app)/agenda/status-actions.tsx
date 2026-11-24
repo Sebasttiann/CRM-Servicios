@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import type { AppointmentStatus } from "@/db/schema";
+import { buttonClass } from "@/components/ui";
 import { changeStatusAction } from "./actions";
 
 const ACTIONS: Record<AppointmentStatus, { status: AppointmentStatus; label: string }[]> = {
@@ -41,11 +42,7 @@ export function StatusActions({ id, status }: { id: string; status: AppointmentS
               e.preventDefault();
             }
           }}
-          className={`rounded-md border px-2 py-0.5 text-xs disabled:opacity-50 ${
-            o.status === "cancelled"
-              ? "border-red-300 text-red-700 hover:bg-red-50 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950"
-              : "border-black/15 hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
-          }`}
+          className={buttonClass({ variant: o.status === "cancelled" ? "danger" : "secondary", size: "sm" })}
         >
           {o.label}
         </button>

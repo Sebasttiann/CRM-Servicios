@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { connection } from "next/server";
 import { asc, eq, gt } from "drizzle-orm";
 import { getDb } from "@/db/client";
@@ -8,6 +7,7 @@ import { requireAdmin } from "@/lib/session";
 import { terminologyOf } from "@/lib/terminology";
 import { getBusiness } from "@/scheduling/availability";
 import { dateKey, localDateOf } from "@/scheduling/time";
+import { Chip, ChipRow, ListBox, Muted, SectionTitle } from "@/components/ui";
 import { deleteTimeOffAction } from "./actions";
 import { HoursEditor } from "./hours-editor";
 import { ResourceForm } from "./resource-form";
@@ -45,24 +45,21 @@ export default async function HoursPage({ searchParams }: PageProps<"/settings/h
   return (
     <div className="max-w-3xl space-y-10">
       <section className="space-y-4">
-        <div>
-          <h2 className="text-lg font-semibold">Horario semanal</h2>
-          <p className="text-sm opacity-70">
-            En hora de {business.timezone}. El agente y la agenda solo ofrecen horarios dentro de estos tramos.
-          </p>
-        </div>
+        <SectionTitle description={`En hora de ${business.timezone}. El agente y la agenda solo ofrecen horarios dentro de estos tramos.`}>
+          Horario semanal
+        </SectionTitle>
         {allResources.length > 1 ? (
-          <div className="flex flex-wrap gap-2 text-sm">
+          <ChipRow>
             {allResources.map((r) => (
-              <Link
+              <Chip
                 key={r.id}
                 href={`/settings/horario?recurso=${r.id}`}
-                className={`rounded-full border px-3 py-1 ${r.id === current?.id ? "border-blue-600 bg-blue-600 text-white" : "border-black/15 dark:border-white/20"}`}
+                active={r.id === current?.id}
               >
                 {r.name}
-              </Link>
+              </Chip>
             ))}
-          </div>
+          </ChipRow>
         ) : null}
         {current ? (
           <>
@@ -70,7 +67,7 @@ export default async function HoursPage({ searchParams }: PageProps<"/settings/h
             <HoursEditor key={current.id} resourceId={current.id} rules={rules} />
           </>
         ) : (
-          <p className="text-sm opacity-70">No hay agendas. Crea una abajo.</p>
+          <Muted>No hay agendas. Crea una abajo.</Muted>
         )}
         <details className="text-sm">
           <summary className="cursor-pointer opacity-80">¿Atiende más de un {words.professional.toLowerCase()} o tienes varias salas? Crea otra agenda</summary>
@@ -81,12 +78,11 @@ export default async function HoursPage({ searchParams }: PageProps<"/settings/h
       </section>
 
       <section className="space-y-4">
-        <div>
-          <h2 className="text-lg font-semibold">Bloqueos</h2>
-          <p className="text-sm opacity-70">Feriados, vacaciones o ausencias. Las citas ya agendadas en ese periodo no se cancelan solas.</p>
-        </div>
+        <SectionTitle description="Feriados, vacaciones o ausencias. Las citas ya agendadas en ese periodo no se cancelan solas.">
+          Bloqueos
+        </SectionTitle>
         {blocks.length > 0 ? (
-          <ul className="divide-y divide-black/10 rounded-xl border border-black/10 dark:divide-white/10 dark:border-white/15">
+          <ListBox>
             {blocks.map((b) => (
               <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
                 <span>
@@ -99,9 +95,9 @@ export default async function HoursPage({ searchParams }: PageProps<"/settings/h
                 </form>
               </li>
             ))}
-          </ul>
+          </ListBox>
         ) : (
-          <p className="text-sm opacity-50">No hay bloqueos próximos.</p>
+          <Muted>No hay bloqueos próximos.</Muted>
         )}
         <TimeOffForm
           resources={allResources.map((r) => ({ id: r.id, name: r.name }))}
