@@ -89,6 +89,12 @@ export type AgentState = (typeof AGENT_STATES)[number];
 export type MessageSender = (typeof MESSAGE_SENDERS)[number];
 export type JobStatus = (typeof JOB_STATUSES)[number];
 
+export type ConnectionSettings = {
+  accountId?: string;
+  /** Plantilla aprobada para recordatorios fuera de la ventana de 24 h. Variables: {{1}} nombre, {{2}} cita. */
+  reminderTemplate?: { name: string; language: string };
+};
+
 export type BookingPolicy = {
   slot_step_min: number;
   min_notice_hours: number;
@@ -200,6 +206,8 @@ export const businessSettings = pgTable(
     brandColor: text("brand_color").default("#2563eb"),
     logoUrl: text("logo_url"),
     setupCompletedAt: tstz("setup_completed_at"),
+    /** Último "latido" del cron (/api/cron/tick). Lo muestra "Estado del sistema". */
+    lastTickAt: tstz("last_tick_at"),
     createdAt: createdAt(),
   },
   (t) => [check("business_settings_single_row", sql`${t.id}`)],
@@ -231,6 +239,9 @@ export const channelConnections = pgTable(
     /** AES-256-GCM con ENCRYPTION_KEY (que vive solo en variables de entorno). */
     credentialsEncrypted: text("credentials_encrypted").notNull(),
     webhookSecretEncrypted: text("webhook_secret_encrypted"),
+    /** Datos NO secretos: id de cuenta, plantilla de recordatorio… */
+    settings: jsonb("settings").$type<ConnectionSettings>().notNull().default({}),
+    lastError: text("last_error"),
     status: text("status")
       .$type<(typeof CONNECTION_STATUSES)[number]>()
       .notNull()

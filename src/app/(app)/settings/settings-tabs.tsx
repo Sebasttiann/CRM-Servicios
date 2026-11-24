@@ -5,9 +5,11 @@ import { usePathname } from "next/navigation";
 
 const TABS = [
   { href: "/settings", label: "General" },
+  { href: "/settings/nicho", label: "Nicho" },
   { href: "/settings/horario", label: "Horario y bloqueos" },
   { href: "/settings/servicios", label: "Servicios" },
   { href: "/settings/agente", label: "Agente IA" },
+  { href: "/settings/whatsapp", label: "WhatsApp" },
 ] as const;
 
 export function SettingsTabs() {

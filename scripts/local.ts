@@ -67,6 +67,7 @@ async function main() {
 
   const authSecret = localSecret(".local/auth-secret");
   const encryptionKey = localSecret(".local/encryption-key");
+  const cronSecret = process.env.CRON_SECRET || localSecret(".local/cron-secret");
   const nextBin = require.resolve("next/dist/bin/next");
   const prod = flag("--produccion");
   if (prod) {
@@ -84,13 +85,20 @@ async function main() {
       APP_URL: `http://localhost:${APP_PORT}`,
       AUTH_SECRET: authSecret,
       ENCRYPTION_KEY: process.env.ENCRYPTION_KEY || encryptionKey,
+      CRON_SECRET: cronSecret,
     },
   });
+
+  // El "cron" del modo local: llama al tick cada minuto (recordatorios, agente pendiente, latido).
+  const tick = setInterval(() => {
+    fetch(`http://localhost:${APP_PORT}/api/cron/tick`, { headers: { authorization: `Bearer ${cronSecret}` } }).catch(() => {});
+  }, 60_000);
 
   let closing = false;
   const shutdown = async () => {
     if (closing) return;
     closing = true;
+    clearInterval(tick);
     app.kill();
     await server.stop().catch(() => {});
     await pg.close().catch(() => {});

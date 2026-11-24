@@ -1,14 +1,19 @@
 /**
  * Adaptadores de canal: todos tienen la misma interfaz. Ver docs/ESPECIFICACION.md, punto 7.
- * Simulador (ahora) · Zernio y Meta (Fase 5).
+ * Simulador · Zernio (WhatsApp, Instagram, Messenger). Meta directo queda para la versión de pago.
  */
+import type { Db } from "@/db/client";
 import type { ConversationProvider, MESSAGE_STATUSES } from "@/db/schema";
 
 export type SendResult = { externalId?: string; status: (typeof MESSAGE_STATUSES)[number] };
 
+export type TemplateMessage = { name: string; language: string; params: string[] };
+
 export interface ChannelAdapter {
   provider: ConversationProvider;
   sendText(args: { externalConversationId: string | null; to: string | null; text: string }): Promise<SendResult>;
+  /** Plantilla aprobada por WhatsApp (la única forma de escribir fuera de la ventana de 24 h). */
+  sendTemplate?(args: { externalConversationId: string | null; template: TemplateMessage }): Promise<SendResult>;
 }
 
 export class ChannelError extends Error {}
@@ -19,13 +24,16 @@ const simulator: ChannelAdapter = {
   async sendText() {
     return { status: "delivered" };
   },
+  async sendTemplate() {
+    return { status: "delivered" };
+  },
 };
 
 const WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Ventana de 24 h de WhatsApp: solo se puede enviar texto libre si el cliente escribió en las
- * últimas 24 h. Fuera de ella, solo plantillas aprobadas (Fase 5). El Simulador no tiene ventana.
+ * últimas 24 h. Fuera de ella, solo plantillas aprobadas. El Simulador no tiene ventana.
  */
 export function canSendFreeText(provider: ConversationProvider, lastInboundAt: Date | null, now = new Date()): boolean {
   if (provider === "simulator") return true;
@@ -33,7 +41,17 @@ export function canSendFreeText(provider: ConversationProvider, lastInboundAt: D
   return now.getTime() - lastInboundAt.getTime() < WINDOW_MS;
 }
 
-export function getAdapter(provider: ConversationProvider): ChannelAdapter {
+export async function getAdapter(db: Db, provider: ConversationProvider): Promise<ChannelAdapter> {
   if (provider === "simulator") return simulator;
-  throw new ChannelError("Este canal todavía no está conectado (WhatsApp llega en la Fase 5).");
+  if (provider === "zernio") {
+    // Import diferido: evita dependencias circulares y no carga Zernio si no se usa.
+    const { getZernioConnection } = await import("./connection");
+    const { createZernioAdapter } = await import("./zernio");
+    const conn = await getZernioConnection(db);
+    if (!conn || conn.status !== "active" || !conn.apiKey || !conn.accountId) {
+      throw new ChannelError("WhatsApp no está conectado. Conéctalo en Ajustes → WhatsApp.");
+    }
+    return createZernioAdapter({ apiKey: conn.apiKey, accountId: conn.accountId });
+  }
+  throw new ChannelError("Este canal no está disponible en la versión light.");
 }

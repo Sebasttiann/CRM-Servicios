@@ -15,7 +15,7 @@ import {
   type ContactSource,
   type ConversationProvider,
 } from "@/db/schema";
-import { getAdapter } from "@/channels";
+import { canSendFreeText, getAdapter } from "@/channels";
 import { normalizePhone } from "@/lib/phone";
 import { firstStageId } from "./contacts";
 
@@ -138,7 +138,10 @@ export async function sendStaffReply(db: Db, input: { conversationId: string; st
   if (!conversation) throw new MessagingError("La conversación no existe.");
   const [contact] = await db.select({ phone: contacts.phone }).from(contacts).where(eq(contacts.id, conversation.contactId));
 
-  const adapter = getAdapter(conversation.provider);
+  const adapter = await getAdapter(db, conversation.provider);
+  if (!canSendFreeText(conversation.provider, conversation.lastInboundAt)) {
+    throw new MessagingError("Pasaron más de 24 h desde el último mensaje del cliente: WhatsApp solo permite plantillas aprobadas (envíala desde Zernio).");
+  }
   const sent = await adapter.sendText({ externalConversationId: conversation.externalId, to: contact?.phone ?? null, text: body });
 
   const now = new Date();

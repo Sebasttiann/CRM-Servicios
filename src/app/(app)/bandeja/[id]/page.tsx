@@ -9,6 +9,8 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { ChatThread } from "@/components/chat";
 import { buttonClass, ButtonLink, Card, Notice, PageHeader } from "@/components/ui";
 import { CHANNEL_LABEL } from "@/channels/labels";
+import { canSendFreeText } from "@/channels";
+import { getZernioConnection } from "@/channels/connection";
 import { getThread } from "@/crm/inbox";
 import { agentBlockedReason, getAgentSettings } from "@/agent/settings";
 import { getNicheContext } from "@/lib/niche-context";
@@ -38,7 +40,15 @@ export default async function ConversationPage({ params }: PageProps<"/bandeja/[
 
   const paused = conversation.agentState !== "active";
   const agentBlocked = agentBlockedReason(await getAgentSettings(db));
-  const channelReady = conversation.provider === "simulator";
+  const whatsapp = conversation.provider === "zernio" ? await getZernioConnection(db) : null;
+  const replyBlocked =
+    conversation.provider === "simulator"
+      ? undefined
+      : whatsapp?.status !== "active"
+        ? "Para responder por WhatsApp desde aquí, conéctalo en Ajustes → WhatsApp."
+        : !canSendFreeText(conversation.provider, conversation.lastInboundAt)
+          ? "Pasaron más de 24 h desde el último mensaje del cliente: WhatsApp solo permite plantillas aprobadas (envíala desde Zernio)."
+          : undefined;
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
@@ -79,7 +89,7 @@ export default async function ConversationPage({ params }: PageProps<"/bandeja/[
 
       <ReplyForm
         conversationId={id}
-        disabledReason={channelReady ? undefined : "Para responder por este canal hay que conectar WhatsApp (Fase 5)."}
+        disabledReason={replyBlocked}
       />
     </div>
   );

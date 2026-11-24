@@ -61,7 +61,7 @@ export function WizardForm({ defaults, niches, timezones, detectTimezone }: Prop
           ))}
         </select>
       </Field>
-      <Field label="Nicho" hint="Más nichos y la opción de crear uno con IA llegan en la Fase 6.">
+      <Field label="Nicho" hint="¿Tu rubro no está? Elige «Otro negocio de servicios» y después créalo a tu medida con IA en Ajustes → Nicho.">
         <select name="niche" defaultValue={defaults.niche} className={inputClass} required>
           {niches.map((n) => (
             <option key={n.key} value={n.key}>

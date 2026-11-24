@@ -12,7 +12,9 @@ Agenda + agente de IA por WhatsApp, adaptable a cualquier negocio de servicios.
 - **Fase 2 terminada:** motor de horarios (`src/scheduling/engine.ts`, función pura), agenda semanal, nueva cita, horario semanal, bloqueos, agendas (recursos) y servicios.
 - **Fase 3 terminada:** contactos (lista, búsqueda, ficha con línea de tiempo y campos del nicho), pipeline, bandeja y Simulador. Mensajes entrantes por `receiveInbound` (`src/crm/messaging.ts`); adaptadores de canal en `src/channels/`.
 - **Fase 4 terminada:** agente (`src/agent/`): cliente OpenAI-compatible, 11 herramientas validadas, ejecutor con las reglas, cola con debounce y Ajustes → Agente IA (clave cifrada, FAQ, registro de respuestas).
-- **Siguiente: Fase 5** — adaptador Zernio, webhooks, ventana 24 h, recordatorios y tick. Ver tabla de fases en la especificación (punto 9).
+- **Fase 5 terminada:** WhatsApp vía Zernio (`src/channels/zernio*.ts`): adaptador, webhook firmado e idempotente, ventana de 24 h, recordatorios 24 h/2 h con plantilla, `/api/cron/tick` y Ajustes → WhatsApp. **Contrato de Zernio tomado del CRM Laravel; falta probarlo con una cuenta real.**
+- **Fase 6 terminada:** Ajustes → Nicho: cambiar de nicho con vista previa y "cambio limpio" (`applyNichePack(..., { replace })`), generador con IA (`src/niche/generate.ts`, valida con Zod y reintenta), exportar/importar JSON y paquete `general` ("Otro negocio de servicios").
+- **Siguiente: Fase 6D** — diseño (ver lista de pendientes de UX en la especificación). Después, Fase 7: despliegue.
 
 ## Comandos
 
@@ -52,6 +54,8 @@ Agenda + agente de IA por WhatsApp, adaptable a cualquier negocio de servicios.
 - **Lanzar `npm run local` desde una herramienta/script:** hazlo desde un terminal normal o PowerShell. Lanzado en segundo plano desde un subshell de Git Bash, Turbopack falla con `exit code 0xc0000142` al arrancar el procesador de CSS.
 - **Probar el agente sin gastar:** `tests/agent.test.ts` usa un modelo simulado (`fakeLlm`) que sigue un guion. Toda regla nueva del agente necesita una prueba ahí. El modelo real solo se usa en la app.
 - **El agente responde en segundo plano** con `after()` (`src/agent/schedule.ts`) tras el debounce; `/api/agent/process` (con `CRON_SECRET`) procesa lo pendiente si algo quedó colgado.
+- **El tick** (`/api/cron/tick`, `Authorization: Bearer CRON_SECRET`) procesa el agente pendiente, envía recordatorios y deja `last_tick_at`. En modo local lo llama `npm run local` cada minuto.
+- **Zernio no llega a localhost:** para probar WhatsApp real hace falta una URL pública (despliegue o túnel) en `APP_URL`.
 - **Todo mensaje entrante pasa por `receiveInbound`** (Simulador hoy, webhooks en la Fase 5): es la que garantiza que un mensaje del proveedor se guarde una sola vez. No insertes en `messages` por otro camino.
 - **Saltos de línea:** `.gitattributes` fuerza LF también en Windows. Si algún archivo aparece en CRLF, los scripts que buscan `\n` fallan en silencio: haz que tus reemplazos fallen si no encuentran el texto.
 - Clonar en una ruta corta: con carpetas muy anidadas el compilador puede fallar por el límite de caracteres de Windows.

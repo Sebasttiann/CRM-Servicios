@@ -9,6 +9,7 @@ import * as schema from "@/db/schema";
 import { desc } from "drizzle-orm";
 import { agentRuns } from "@/db/schema";
 import { getAgentSettings, resolveLlmCredentials } from "@/agent/settings";
+import { getZernioConnection } from "@/channels/connection";
 import { isValidTimezone } from "./timezones";
 
 export type CheckLevel = "ok" | "warn" | "error";
@@ -128,7 +129,34 @@ export async function runSystemChecks(): Promise<Check[]> {
       : { id: "app-url", label: "APP_URL", level: "warn", detail: appUrl ? "Apunta a localhost." : "Falta.", fix: "Pon la URL pública de tu app (https://…). Sin ella, el inicio de sesión puede ser rechazado." },
   );
 
-  // 5. Agente de IA
+  // 5. WhatsApp y cron
+  try {
+    const wa = await getZernioConnection(db);
+    checks.push(
+      !wa
+        ? { id: "whatsapp", label: "WhatsApp (Zernio)", level: "warn", detail: "Sin conectar. Puedes usar el Simulador mientras tanto.", fix: "Conéctalo en Ajustes → WhatsApp cuando quieras atender mensajes reales." }
+        : wa.status === "active"
+          ? { id: "whatsapp", label: "WhatsApp (Zernio)", level: "ok", detail: `Conectado (cuenta ${wa.accountId}).` }
+          : { id: "whatsapp", label: "WhatsApp (Zernio)", level: "error", detail: wa.lastError ?? "La conexión no se pudo verificar.", fix: "Revisa la clave y el Account ID en Ajustes → WhatsApp." },
+    );
+    const [b] = await db.select({ lastTickAt: schema.businessSettings.lastTickAt }).from(schema.businessSettings).limit(1);
+    const age = b?.lastTickAt ? Date.now() - b.lastTickAt.getTime() : null;
+    checks.push(
+      age !== null && age < 5 * 60_000
+        ? { id: "cron", label: "Cron (recordatorios)", level: "ok", detail: `Último latido hace ${Math.max(0, Math.round(age / 1000))} s.` }
+        : {
+            id: "cron",
+            label: "Cron (recordatorios)",
+            level: "warn",
+            detail: age === null ? "Nunca se ejecutó." : `Último latido hace ${Math.round(age / 60_000)} min.`,
+            fix: "Programa una llamada cada minuto a /api/cron/tick con Authorization: Bearer CRON_SECRET (pg_cron en Supabase, Vercel Cron o el cron del servidor). En modo local se hace solo.",
+          },
+    );
+  } catch {
+    checks.push({ id: "whatsapp", label: "WhatsApp y cron", level: "error", detail: "No se pudieron leer." });
+  }
+
+  // 6. Agente de IA
   try {
     const settings = await getAgentSettings(db);
     const creds = resolveLlmCredentials(settings);

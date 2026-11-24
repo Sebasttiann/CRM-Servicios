@@ -4,12 +4,13 @@
  * ejecutar sin duplicar nada (por eso sirve tanto para la instalación como para
  * cambiar de nicho desde el navegador).
  */
-import { eq } from "drizzle-orm";
+import { and, count, eq, inArray, notInArray } from "drizzle-orm";
 import type { Db } from "../db/client";
 import {
   agentConfig,
   availabilityRules,
   businessSettings,
+  contacts,
   knowledgeEntries,
   pipelineStages,
   resourceServices,
@@ -21,6 +22,12 @@ import { expandDays, nichePackSchema, type NichePack } from "./schema";
 export type ApplyOptions = {
   businessName?: string;
   timezone?: string;
+  /**
+   * Cambio de nicho "limpio": desactiva los servicios que no están en el paquete y quita las
+   * etapas que no están (sus contactos pasan a la primera etapa abierta). Citas, contactos,
+   * conversaciones y preguntas frecuentes no se borran nunca.
+   */
+  replace?: boolean;
 };
 
 export type ApplyResult = {
@@ -29,6 +36,8 @@ export type ApplyResult = {
   servicesCreated: number;
   resourceCreated: boolean;
   faqCreated: number;
+  servicesDeactivated: number;
+  stagesRemoved: number;
 };
 
 /** `input` puede venir de un archivo, del navegador o de la IA: siempre se valida aquí. */
@@ -89,6 +98,31 @@ export async function applyNichePack(
       servicesCreated++;
     }
 
+    // 3b. Cambio de nicho limpio
+    let servicesDeactivated = 0;
+    let stagesRemoved = 0;
+    if (options.replace) {
+      const packNames = pack.services.map((s) => s.name);
+      await tx.update(services).set({ active: true }).where(inArray(services.name, packNames));
+      const off = await tx
+        .update(services)
+        .set({ active: false })
+        .where(and(notInArray(services.name, packNames), eq(services.active, true)))
+        .returning({ id: services.id });
+      servicesDeactivated = off.length;
+
+      const keep = pack.pipeline.map((s) => s.key);
+      const old = await tx.select({ id: pipelineStages.id }).from(pipelineStages).where(notInArray(pipelineStages.key, keep));
+      if (old.length) {
+        const firstKey = (pack.pipeline.find((s) => s.kind === "open") ?? pack.pipeline[0]).key;
+        const [first] = await tx.select({ id: pipelineStages.id }).from(pipelineStages).where(eq(pipelineStages.key, firstKey));
+        const oldIds = old.map((s) => s.id);
+        await tx.update(contacts).set({ stageId: first.id }).where(inArray(contacts.stageId, oldIds));
+        await tx.delete(pipelineStages).where(inArray(pipelineStages.id, oldIds));
+        stagesRemoved = old.length;
+      }
+    }
+
     // 4. Recurso por defecto con el horario del paquete (solo si no hay ninguno)
     let resourceCreated = false;
     const existingResources = await tx.select().from(resources);
@@ -147,6 +181,8 @@ export async function applyNichePack(
       servicesCreated,
       resourceCreated,
       faqCreated: newFaq.length,
+      servicesDeactivated,
+      stagesRemoved,
     };
   });
 }
@@ -160,4 +196,39 @@ export async function getActiveNichePack(db: Db): Promise<NichePack | null> {
   if (!row) return null;
   const parsed = nichePackSchema.safeParse(row.pack);
   return parsed.success ? parsed.data : null;
+}
+
+export type NichePreview = {
+  pack: NichePack;
+  servicesToCreate: string[];
+  servicesToDeactivate: string[];
+  stagesToCreate: string[];
+  stagesToRemove: { name: string; contacts: number }[];
+};
+
+/** Qué cambiaría al aplicar el paquete (sin tocar nada). */
+export async function previewNichePack(db: Db, input: unknown, options: { replace?: boolean } = {}): Promise<NichePreview> {
+  const pack = nichePackSchema.parse(input);
+  const [svc, stages] = await Promise.all([db.select().from(services), db.select().from(pipelineStages)]);
+  const names = new Set(svc.map((s) => s.name));
+  const packNames = new Set(pack.services.map((s) => s.name));
+  const keys = new Set(stages.map((s) => s.key));
+  const packKeys = new Set(pack.pipeline.map((s) => s.key));
+
+  const removed = options.replace ? stages.filter((s) => !packKeys.has(s.key)) : [];
+  const counts = removed.length
+    ? await db
+        .select({ stageId: contacts.stageId, n: count() })
+        .from(contacts)
+        .where(inArray(contacts.stageId, removed.map((s) => s.id)))
+        .groupBy(contacts.stageId)
+    : [];
+
+  return {
+    pack,
+    servicesToCreate: pack.services.filter((s) => !names.has(s.name)).map((s) => s.name),
+    servicesToDeactivate: options.replace ? svc.filter((s) => s.active && !packNames.has(s.name)).map((s) => s.name) : [],
+    stagesToCreate: pack.pipeline.filter((s) => !keys.has(s.key)).map((s) => s.name),
+    stagesToRemove: removed.map((s) => ({ name: s.name, contacts: counts.find((c) => c.stageId === s.id)?.n ?? 0 })),
+  };
 }

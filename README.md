@@ -4,9 +4,9 @@ Agenda + agente de IA por WhatsApp para negocios de servicios (clínicas dentale
 jurídicos, estética, talleres…). Una instalación = un negocio. Se adapta a tu nicho con un
 *paquete de nicho* (vocabulario, servicios, etapas, prompt del agente) sin escribir código.
 
-> **Estado: en construcción (Fase 4 de 8).** Ya funcionan el login, el asistente de
+> **Estado: en construcción (Fase 6 de 8).** Ya funcionan el login, el asistente de
 > instalación, la agenda, los contactos, el pipeline, la bandeja, el Simulador y el agente de
-> IA. Todavía no hay conexión con WhatsApp.
+> IA, la conexión con WhatsApp (Zernio) y los recordatorios automáticos.
 > El plan completo está en [`docs/ESPECIFICACION.md`](docs/ESPECIFICACION.md).
 
 ## Probarlo en tu PC (sin cuentas, sin Docker)
@@ -42,6 +42,9 @@ servicios y una cita. La base de datos es un Postgres embebido guardado en `.loc
 - **Agente de IA** que ofrece horarios reales, agenda, cancela y deriva a una persona. Solo reserva
   horarios que el sistema ofreció y la confirmación la escribe el sistema, no la IA. Se configura en
   Ajustes → Agente IA con una clave de OpenRouter (u otra API compatible con OpenAI).
+- **Cualquier rubro**: elige un nicho incluido (dental, abogados, otro negocio de servicios) o
+  descríbele tu negocio a la IA en Ajustes → Nicho y arma servicios, etapas y agente por ti.
+- **WhatsApp vía Zernio** (Ajustes → WhatsApp) y **recordatorios** 24 h y 2 h antes de cada cita.
 - Horario de atención por día (con turno mañana/tarde), bloqueos (feriados, vacaciones), varias agendas y servicios editables.
 - Ajustes del negocio y pantalla **Estado del sistema** (qué falta y cómo arreglarlo).
 - 24 tablas en Postgres (contactos, conversaciones, citas, servicios, agente…) con migraciones.
