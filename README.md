@@ -67,8 +67,8 @@ Guía paso a paso y errores frecuentes: **[`docs/DESPLIEGUE.md`](docs/DESPLIEGUE
 | Ruta | Cómo | Cron de recordatorios |
 |---|---|---|
 | **A. Vercel + Supabase** (recomendada) | Botón de arriba. Las migraciones corren solas en el build | SQL de `pg_cron` que entrega la app en Estado del sistema |
-| **C1. VPS con Docker** | `docker compose up -d` (app + Postgres + HTTPS con Caddy) | Incluido |
-| **C2. Coolify** | Aplicación desde el `Dockerfile` + un Postgres | Incluido |
+| **C1. VPS con Docker** (Contabo, Hetzner…) | `docker compose up -d` (app + Postgres + HTTPS con Caddy) | Incluido |
+| **C2. Coolify en un VPS** (Contabo, Hetzner…) | Instalas Coolify en el servidor y despliegas desde GitHub con el `Dockerfile` | Incluido |
 
 Secretos (`AUTH_SECRET`, `ENCRYPTION_KEY`, `CRON_SECRET`): genéralos con
 [`docs/secretos.html`](docs/secretos.html), en tu navegador y sin enviar nada a ningún servidor.
