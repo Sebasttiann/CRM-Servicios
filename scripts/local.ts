@@ -6,6 +6,7 @@
  *   npm run local -- --sin-datos  → sin datos de demostración
  *   npm run local -- --puerto 3001
  *   npm run local -- --produccion → compila y usa `next start` (sin recarga en caliente; más rápido y estable)
+ *   npm run local -- --limpiar    → borra la caché de Next (.next) antes de arrancar (si la página recarga en bucle)
  *
  * Levanta PGlite (Postgres compilado a WebAssembly) guardado en ~/.crm-light/db (fuera del
  * proyecto, para que Next no recargue la página en bucle) y lo expone
@@ -76,6 +77,12 @@ async function main() {
   const cronSecret = process.env.CRON_SECRET || localSecret(".local/cron-secret");
   const nextBin = require.resolve("next/dist/bin/next");
   const prod = flag("--produccion");
+  // Una build de producción (`next build`, `--produccion`) o un apagón dejan en `.next` restos que
+  // hacen que `next dev` recargue la página en bucle. En modo desarrollo se parte de cero.
+  if (!prod && (flag("--limpiar") || existsSync(".next/BUILD_ID"))) {
+    rmSync(".next", { recursive: true, force: true });
+    console.log("• Caché de Next (.next) borrada");
+  }
   if (prod) {
     console.log("• Compilando la app (tarda un poco)…");
     const build = spawnSync(process.execPath, [nextBin, "build"], { stdio: "inherit" });

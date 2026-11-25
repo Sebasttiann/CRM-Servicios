@@ -30,6 +30,7 @@ servicios y una cita. La base de datos es un Postgres embebido guardado en `~/.c
 | `npm run local -- --sin-datos` | Sin datos de demostración |
 | `npm run local -- --puerto 3001` | Otro puerto |
 | `npm run local -- --produccion` | Versión compilada: más rápida y sin recargas |
+| `npm run local -- --limpiar` | Borra la caché de Next si la página se recarga en bucle |
 | `npm run admin:reset-password` | ¿Olvidaste la contraseña? Genera una temporal |
 | `npm test` | Ejecuta las pruebas |
 | `npm run serve` | Producción sin Vercel: migra, arranca y corre el cron (tras `npm run build`) |
