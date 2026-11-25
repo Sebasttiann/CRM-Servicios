@@ -33,6 +33,7 @@ yarn-error.log*
 # env files: nunca se suben, salvo la plantilla sin valores
 .env*
 !.env.example
+!.env.docker.example
 
 # vercel
 .vercel

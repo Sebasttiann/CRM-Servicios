@@ -22,6 +22,7 @@ import {
   staff,
 } from "@/db/schema";
 import { MIN_PASSWORD_LENGTH } from "./password-policy";
+import { appUrl } from "./app-url";
 
 export type AuthOptions = { appUrl: string; secret?: string; localMode?: boolean };
 
@@ -78,7 +79,7 @@ const globalForAuth = globalThis as unknown as { __crmAuth?: Auth };
 
 export function getAuth(): Auth {
   globalForAuth.__crmAuth ??= createAuth(getDb(), {
-    appUrl: (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, ""),
+    appUrl: appUrl(),
     secret: process.env.AUTH_SECRET,
     localMode: process.env.LOCAL_MODE === "1",
   });

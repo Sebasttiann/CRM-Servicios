@@ -14,7 +14,10 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx src/db/seed.ts",
-    "admin:reset-password": "tsx scripts/reset-password.ts"
+    "admin:reset-password": "tsx scripts/reset-password.ts",
+    "vercel-build": "tsx src/db/migrate.ts && next build",
+    "serve": "tsx scripts/serve.ts",
+    "db:setup-sql": "tsx scripts/setup-sql.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.0",

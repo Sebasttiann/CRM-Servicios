@@ -10,6 +10,7 @@ import { desc } from "drizzle-orm";
 import { agentRuns } from "@/db/schema";
 import { getAgentSettings, resolveLlmCredentials } from "@/agent/settings";
 import { getZernioConnection } from "@/channels/connection";
+import { appUrl, isPublicUrl } from "./app-url";
 import { isValidTimezone } from "./timezones";
 
 export type CheckLevel = "ok" | "warn" | "error";
@@ -115,18 +116,25 @@ export async function runSystemChecks(): Promise<Check[]> {
       ? { id: "auth-secret", label: "AUTH_SECRET", level: "ok", detail: local ? "Generado automáticamente en modo local." : "Definido." }
       : { id: "auth-secret", label: "AUTH_SECRET", level: "error", detail: "Falta.", fix: "Genera 32+ caracteres aleatorios y ponlos en las variables de entorno. Las sesiones no son seguras sin él." },
   );
-  for (const [name, phase] of [["ENCRYPTION_KEY", "5"], ["CRON_SECRET", "5"]] as const) {
+  const usedFor = { ENCRYPTION_KEY: "cifrar la clave de IA y la de WhatsApp", CRON_SECRET: "proteger el cron de recordatorios" } as const;
+  for (const name of ["ENCRYPTION_KEY", "CRON_SECRET"] as const) {
     checks.push(
       has(name)
         ? { id: name, label: name, level: "ok", detail: "Definido." }
-        : { id: name, label: name, level: local ? "ok" : "warn", detail: local ? "No hace falta en modo local." : `Falta (se usa desde la Fase ${phase}).`, fix: local ? undefined : "Defínelo ahora para no olvidarlo: 32+ caracteres aleatorios." },
+        : {
+            id: name,
+            label: name,
+            level: local ? "ok" : "error",
+            detail: local ? "No hace falta en modo local." : `Falta (sirve para ${usedFor[name]}).`,
+            fix: local ? undefined : "Genera 32+ caracteres aleatorios (docs/secretos.html), agrégalo a las variables de entorno y vuelve a desplegar.",
+          },
     );
   }
-  const appUrl = process.env.APP_URL ?? "";
+  const url = appUrl();
   checks.push(
-    local || (appUrl && !appUrl.includes("localhost"))
-      ? { id: "app-url", label: "APP_URL", level: "ok", detail: local ? "Modo local." : appUrl }
-      : { id: "app-url", label: "APP_URL", level: "warn", detail: appUrl ? "Apunta a localhost." : "Falta.", fix: "Pon la URL pública de tu app (https://…). Sin ella, el inicio de sesión puede ser rechazado." },
+    local || isPublicUrl(url)
+      ? { id: "app-url", label: "URL pública (APP_URL)", level: "ok", detail: local ? "Modo local." : `${url}${has("APP_URL") ? "" : " (detectada de Vercel)"}` }
+      : { id: "app-url", label: "URL pública (APP_URL)", level: "warn", detail: "Apunta a localhost.", fix: "Pon la URL pública de tu app (https://…) en APP_URL. Sin ella, el inicio de sesión puede ser rechazado y WhatsApp no llega." },
   );
 
   // 5. WhatsApp y cron
@@ -149,7 +157,7 @@ export async function runSystemChecks(): Promise<Check[]> {
             label: "Cron (recordatorios)",
             level: "warn",
             detail: age === null ? "Nunca se ejecutó." : `Último latido hace ${Math.round(age / 60_000)} min.`,
-            fix: "Programa una llamada cada minuto a /api/cron/tick con Authorization: Bearer CRON_SECRET (pg_cron en Supabase, Vercel Cron o el cron del servidor). En modo local se hace solo.",
+            fix: "Programa una llamada cada minuto a /api/cron/tick con Authorization: Bearer CRON_SECRET. En Supabase, copia el SQL de pg_cron que aparece abajo en esta página. Con Docker o `npm run serve` se hace solo.",
           },
     );
   } catch {

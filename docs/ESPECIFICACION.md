@@ -552,10 +552,23 @@ apagan con "reducir movimiento".
 
 **Pendiente para después del lanzamiento** (no bloquean el uso):
 
-- **Agenda**: vista de cuadrícula por horas (hoy es una lista por día).
 - **Tiempo real**: indicador de "escribiendo" o aviso de mensaje nuevo en la bandeja (hoy se refresca cada 4 s).
 - **Tema**: selector claro/oscuro manual (hoy sigue al sistema).
 - **Logotipo**: subir el logo del negocio (hoy se usa la inicial sobre el color de marca).
+
+### Fase 7: despliegue (código hecho, falta probar en cuentas reales)
+
+- **Vercel + Supabase:** script `vercel-build` = migraciones + `next build`. `APP_URL` cae a
+  `VERCEL_PROJECT_PRODUCTION_URL` si falta. Botón "Desplegar en Vercel" en el README.
+- **Respaldo de migraciones:** `supabase/setup.sql`, generado desde `drizzle/` (`npm run db:setup-sql`);
+  registra cada migración en `drizzle.__drizzle_migrations` para que un build posterior no la repita.
+- **Cron en Supabase:** Estado del sistema entrega el SQL de `pg_cron` + `pg_net` (sin el secreto: se pega a mano).
+- **Docker / Coolify / VPS:** `Dockerfile`, `docker-compose.yml` (app + Postgres 17 + Caddy) y
+  `npm run serve`, que migra, arranca y llama al tick cada minuto (no hace falta cron externo).
+- **Secretos:** `docs/secretos.html` (también en `/secretos.html`), solo en el navegador.
+- **Guía:** `docs/DESPLIEGUE.md` con las rutas A y C, y la tabla de errores frecuentes.
+- Probado en local: build de Vercel contra una base vacía (dos veces, idempotente), `serve` con
+  instalación completa (`/setup`) y latido del cron. **Pendiente:** las tres rutas en cuentas limpias.
 
 **Skills previstas:** `instalar`, `adaptar-a-nicho`, `crear-modulo`, `conectar-whatsapp`,
 `deploy-vercel`, `deploy-vps`, `probar-instancia`.

@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { getDb } from "@/db/client";
 import { Badge, Card, Notice, SectionTitle } from "@/components/ui";
 import { getZernioConnection } from "@/channels/connection";
+import { appUrl, isPublicUrl } from "@/lib/app-url";
 import { maskSecret } from "@/lib/crypto";
 import { requireAdmin } from "@/lib/session";
 import { disconnectWhatsappAction } from "./actions";
@@ -21,9 +22,9 @@ export default async function WhatsappPage() {
   await connection();
   await requireAdmin();
   const conn = await getZernioConnection(getDb());
-  const appUrl = (process.env.APP_URL ?? "").replace(/\/$/, "");
-  const webhookUrl = `${appUrl || "https://TU-DOMINIO"}/api/webhooks/zernio`;
-  const isLocal = !appUrl || appUrl.includes("localhost") || appUrl.includes("127.0.0.1");
+  const baseUrl = appUrl();
+  const webhookUrl = `${baseUrl}/api/webhooks/zernio`;
+  const isLocal = !isPublicUrl(baseUrl);
 
   return (
     <div className="space-y-10">
@@ -66,7 +67,7 @@ export default async function WhatsappPage() {
         {isLocal ? (
           <Notice tone="amber">
             Estás en tu PC (modo local): Zernio no puede llegar a <code>localhost</code>. Para recibir mensajes reales
-            despliega la app (Fase 7) o usa un túnel como Cloudflare Tunnel y pon su URL en APP_URL.
+            despliega la app (ver docs/DESPLIEGUE.md) o usa un túnel como Cloudflare Tunnel y pon su URL en APP_URL.
           </Notice>
         ) : null}
       </section>

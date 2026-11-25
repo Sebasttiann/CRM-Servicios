@@ -24,8 +24,9 @@ export function createDb(
   }
   const sql = postgres(url, {
     prepare: false,
-    // El modo local (PGlite) acepta una sola conexión a la vez.
-    max: options.max ?? (process.env.LOCAL_MODE === "1" ? 1 : 5),
+    // El modo local (PGlite) acepta una sola conexión a la vez. DB_POOL_MAX permite ajustarlo
+    // (por ejemplo, en planes de Postgres con pocas conexiones).
+    max: options.max ?? (Number(process.env.DB_POOL_MAX) || (process.env.LOCAL_MODE === "1" ? 1 : 5)),
   });
   return { db: drizzle(sql, { schema }), sql };
 }

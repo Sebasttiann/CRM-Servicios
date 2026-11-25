@@ -15,7 +15,9 @@ Agenda + agente de IA por WhatsApp, adaptable a cualquier negocio de servicios.
 - **Fase 5 terminada:** WhatsApp vía Zernio (`src/channels/zernio*.ts`): adaptador, webhook firmado e idempotente, ventana de 24 h, recordatorios 24 h/2 h con plantilla, `/api/cron/tick` y Ajustes → WhatsApp. **Contrato de Zernio tomado del CRM Laravel; falta probarlo con una cuenta real.**
 - **Fase 6 terminada:** Ajustes → Nicho: cambiar de nicho con vista previa y "cambio limpio" (`applyNichePack(..., { replace })`), generador con IA (`src/niche/generate.ts`, valida con Zod y reintenta), exportar/importar JSON y paquete `general` ("Otro negocio de servicios").
 - **Fase 6D terminada:** diseño: tokens de color (`bg-brand`, `text-muted`, `text-brand-ink` en `globals.css`), color de marca aplicado a todo el panel, menú con página activa y barra inferior móvil (`src/components/app-nav.tsx`), buscador (`search-select.tsx`) y Pipeline arrastrable.
-- **Siguiente: Fase 7** — despliegue (Vercel + Supabase, Docker, Coolify), `setup.sql` y guía de errores.
+- **Rediseño posterior a la 6D:** Bandeja a tres columnas (`src/app/(app)/bandeja/layout.tsx`), Pacientes como tabla con fecha de nacimiento (`contacts.birth_date`) y Agenda en cuadrícula semanal por horas.
+- **Fase 7 terminada (código):** `vercel-build` migra antes de compilar; `supabase/setup.sql` generado (`npm run db:setup-sql`); `npm run serve` (migra + `next start` + tick cada minuto) para Docker/Coolify/VPS; `Dockerfile`, `docker-compose.yml` + `Caddyfile`; SQL de `pg_cron` en Estado del sistema; `docs/secretos.html`; `docs/DESPLIEGUE.md` con las rutas y la guía de errores. **Falta probar las rutas en cuentas reales** (Vercel + Supabase, un VPS con Docker, Coolify).
+- **Siguiente: Fase 8** — skills de Claude Code, README final y prueba con alguien ajeno.
 
 ## Comandos
 
@@ -29,10 +31,12 @@ Agenda + agente de IA por WhatsApp, adaptable a cualquier negocio de servicios.
 | `npm run db:seed` | Carga datos demo en `DATABASE_URL` |
 | `npm run local -- --produccion` | Modo local con `next build` + `next start` (sin recarga en caliente) |
 | `npm run admin:reset-password` | Contraseña temporal para el admin (`-- --correo x`, `-- --remoto` para `DATABASE_URL`) |
+| `npm run serve` | Producción fuera de Vercel (tras `npm run build`): migra, arranca y llama al tick cada minuto |
+| `npm run db:setup-sql` | Regenera `supabase/setup.sql`. **Obligatorio tras cada migración nueva** (una prueba lo exige) |
 
 ## Reglas del proyecto
 
-1. **El esquema vive en `src/db/schema.ts`.** Para cambiarlo: editar → `npm run db:generate` → revisar el SQL → `npm test`. Lo que Drizzle no expresa va en migraciones escritas a mano (`drizzle-kit generate --custom`), como `drizzle/0001_constraints.sql`.
+1. **El esquema vive en `src/db/schema.ts`.** Para cambiarlo: editar → `npm run db:generate` → revisar el SQL → `npm run db:setup-sql` → `npm test`. Lo que Drizzle no expresa va en migraciones escritas a mano (`drizzle-kit generate --custom`), como `drizzle/0001_constraints.sql`.
 2. **Los paquetes de nicho son datos, no código.** Formato en `src/niche/schema.ts` (Zod). Archivos en `src/niche/packs/`. Todo paquete —de archivo, de usuario o generado por IA— pasa por `applyNichePack`, que lo valida.
 3. **El modelo de IA nunca toca la base de datos.** Solo llama herramientas validadas; el servidor inyecta `contact_id` y `conversation_id`.
 4. **Invariantes que no se rompen** (cada una con prueba): solo se reserva un horario ofrecido; nunca se confirma una cita que no se creó; dos citas activas no se solapan; el agente no ve datos de otros contactos; un mensaje del proveedor se procesa una sola vez.
@@ -48,6 +52,9 @@ Agenda + agente de IA por WhatsApp, adaptable a cualquier negocio de servicios.
 
 - **Next.js 16 con Cache Components activado.** Cualquier lectura a la base debe estar dentro de `<Suspense>` o llamar antes a `await connection()` (de `next/server`). Antes de escribir código de Next, lee la guía en `node_modules/next/dist/docs/` (ver AGENTS.md).
 - **El proyecto es CommonJS** (sin `"type": "module"`): los scripts con `tsx` no admiten `await` en el nivel superior ni `import.meta`. Envuelve en `async function main()`.
+- **La base del modo local vive en `~/.crm-light/db`, fuera del proyecto** (`scripts/local-paths.ts`). Dentro del proyecto, Turbopack veía cambiar sus archivos en cada consulta y recargaba la página en bucle. Si aun así hay recarga en bucle (p. ej. tras un apagón), la caché `.next` está corrupta: parar, borrar `.next` y arrancar.
+- **El tick no debe fallar antes de `/setup`:** el cron llama desde el primer minuto del despliegue (prueba en `tests/deploy.test.ts`).
+- **URL pública:** usa `appUrl()` (`src/lib/app-url.ts`), nunca `process.env.APP_URL` directo; en Vercel cae a `VERCEL_PROJECT_PRODUCTION_URL`.
 - **El modo local (PGlite) acepta una sola conexión.** Por eso `getDb()` guarda la conexión en `globalThis` y usa `max: 1` cuando `LOCAL_MODE=1`. No crear conexiones nuevas por ruta.
 - **Con el pooler de Supabase** hay que usar `prepare: false` (ya está en `src/db/client.ts`).
 - En Windows, `Ctrl+C` sobre `npm run local` puede dejar procesos de Node vivos en los puertos 3000 y 54329; ciérralos antes de reiniciar.
