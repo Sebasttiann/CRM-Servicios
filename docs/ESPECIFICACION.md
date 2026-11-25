@@ -175,6 +175,7 @@ create table contacts (
   full_name text,
   phone text unique,                                       -- E.164 (+51999…)
   email text,
+  birth_date date,                                         -- opcional
   source text not null default 'manual'
     check (source in ('whatsapp','web_form','simulator','manual','import')),
   stage_id uuid references pipeline_stages(id) on delete set null,
@@ -536,17 +537,25 @@ canal conectado, último latido del cron, última respuesta del agente. Cada ❌
 barato, todo estilo repetido vive en `src/components/ui.tsx` (botones, chips, etiquetas,
 avisos, tarjetas, listas, encabezados): el rediseño se hace ahí y se aplica a toda la app.
 
-### Pendientes de UX (se resuelven en la Fase 6D)
+### Fase 6D: diseño (hecha)
 
-Se anotan aquí mientras se construye, para no perderlos:
+Resuelto: color de marca aplicado a toda la interfaz (`--brand`, con texto legible calculado por
+contraste WCAG; ver `src/lib/color.ts`); tipografía Geist; menú con página activa y barra inferior en
+móvil; buscador de pacientes al agendar; Pipeline con arrastrar y soltar (más selector para teclado y
+táctil); foco visible, enlace "Saltar al contenido", objetivos táctiles de 44 px y contraste del texto
+secundario (`text-muted`).
 
-- El **color de marca** de Ajustes todavía no se usa en la interfaz.
-- **Pipeline**: las tarjetas se mueven con un selector; falta arrastrar y soltar.
-- **Nueva cita**: elegir a la persona es una lista simple; falta un buscador.
-- **Menú en móvil**: es una fila que se desplaza de lado; evaluar menú inferior o desplegable.
-- **Agenda**: vista de lista por día; evaluar una vista de cuadrícula por horas.
-- **Tiempo real**: la bandeja se refresca cada 4 s; evaluar indicador de "escribiendo" o de mensaje nuevo.
-- Revisar contraste, tamaños táctiles y textos alternativos (accesibilidad).
+**Rediseño visual (después de la 6D):** inspirado en paneles de referencia: barra lateral oscura con
+la sección activa en el color de marca, lienzo cálido con tarjetas blancas, Inicio tipo panel
+(métricas, gráfico de 14 días, semana, próximas citas, agente) y microanimaciones suaves que se
+apagan con "reducir movimiento".
+
+**Pendiente para después del lanzamiento** (no bloquean el uso):
+
+- **Agenda**: vista de cuadrícula por horas (hoy es una lista por día).
+- **Tiempo real**: indicador de "escribiendo" o aviso de mensaje nuevo en la bandeja (hoy se refresca cada 4 s).
+- **Tema**: selector claro/oscuro manual (hoy sigue al sistema).
+- **Logotipo**: subir el logo del negocio (hoy se usa la inicial sobre el color de marca).
 
 **Skills previstas:** `instalar`, `adaptar-a-nicho`, `crear-modulo`, `conectar-whatsapp`,
 `deploy-vercel`, `deploy-vps`, `probar-instancia`.

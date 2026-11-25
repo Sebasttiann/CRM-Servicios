@@ -11,6 +11,7 @@ type Contact = {
   fullName: string | null;
   phone: string | null;
   email: string | null;
+  birthDate: string | null;
   notes: string | null;
   stageId: string | null;
   agentEnabled: boolean;
@@ -39,6 +40,9 @@ export function ContactForm({ contact, stages = [], customFields }: Props) {
         </Field>
         <Field label="Correo">
           <TextInput name="email" type="email" defaultValue={contact?.email ?? ""} />
+        </Field>
+        <Field label="Fecha de nacimiento">
+          <TextInput name="birthDate" type="date" min="1900-01-01" defaultValue={contact?.birthDate ?? ""} />
         </Field>
         {contact ? (
           <Field label="Etapa">

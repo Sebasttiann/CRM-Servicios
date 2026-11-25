@@ -23,10 +23,10 @@ export default async function NichePage() {
     <div className="space-y-8">
       <Card className="flex max-w-2xl flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-wide opacity-60">Nicho actual</p>
+          <p className="text-xs uppercase tracking-wide text-muted">Nicho actual</p>
           <p className="text-lg font-semibold">{pack?.label ?? "Sin nicho"}</p>
           {pack ? (
-            <p className="text-sm opacity-70">
+            <p className="text-sm text-muted">
               {pack.terminology.contacts} · {pack.terminology.appointment} · {pack.services.length} servicio(s) · agente {pack.agent.name}
             </p>
           ) : null}

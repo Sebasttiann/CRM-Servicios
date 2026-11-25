@@ -25,8 +25,7 @@ export async function replyAction(_prev: FormState, formData: FormData): Promise
     if (err instanceof MessagingError || err instanceof ChannelError) return { error: err.message };
     throw err;
   }
-  revalidatePath(`/bandeja/${parsed.data.conversationId}`);
-  revalidatePath("/bandeja");
+  revalidatePath("/bandeja", "layout");
   return { ok: true };
 }
 
@@ -34,7 +33,7 @@ export async function markReadAction(conversationId: string) {
   await requireStaff();
   if (!z.uuid().safeParse(conversationId).success) return;
   await markRead(getDb(), conversationId);
-  revalidatePath("/bandeja");
+  revalidatePath("/bandeja", "layout");
 }
 
 const agentSchema = z.object({ conversationId: z.uuid(), agentState: z.enum(AGENT_STATES) });
@@ -48,7 +47,7 @@ export async function setAgentStateAction(formData: FormData) {
     .update(conversations)
     .set({ agentState: parsed.data.agentState, handoffReason: parsed.data.agentState === "active" ? null : undefined })
     .where(eq(conversations.id, parsed.data.conversationId));
-  revalidatePath(`/bandeja/${parsed.data.conversationId}`);
+  revalidatePath("/bandeja", "layout");
 }
 
 const simulateSchema = z.object({

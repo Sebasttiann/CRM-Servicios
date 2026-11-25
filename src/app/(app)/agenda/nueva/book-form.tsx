@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Field, FormMessage, SubmitButton, TextInput, inputClass } from "@/components/form";
+import { SearchSelect } from "@/components/search-select";
 import { bookAction } from "../actions";
 
 type Props = {
@@ -26,7 +27,7 @@ export function BookForm({ serviceId, slots, contacts, contactWord, defaultConta
           {slots.map((s, i) => (
             <label key={s.value} className="cursor-pointer">
               <input type="radio" name="slot" value={s.value} required defaultChecked={i === 0 && slots.length === 1} className="peer sr-only" />
-              <span className="block rounded-lg border border-black/15 px-2 py-2 text-center text-sm peer-checked:border-blue-600 peer-checked:bg-blue-600 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-blue-600/40 dark:border-white/20">
+              <span className="block rounded-lg border border-line px-2 py-2.5 text-center text-sm transition-colors hover:bg-surface-2 peer-checked:border-brand peer-checked:bg-brand peer-checked:text-brand-fg peer-focus-visible:ring-2 peer-focus-visible:ring-brand/40">
                 {s.label}
               </span>
             </label>
@@ -36,13 +37,17 @@ export function BookForm({ serviceId, slots, contacts, contactWord, defaultConta
 
       <fieldset className="space-y-3">
         <legend className="text-sm font-medium">{contactWord}</legend>
-        <select name="contactId" value={contactId} onChange={(e) => setContactId(e.target.value)} className={inputClass} required>
-          <option value="" disabled>Elige…</option>
-          <option value="new">+ Nuevo ({contactWord.toLowerCase()} que no está en la lista)</option>
-          {contacts.map((c) => (
-            <option key={c.id} value={c.id}>{c.label}</option>
-          ))}
-        </select>
+        <SearchSelect
+          name="contactId"
+          ariaLabel={`Buscar ${contactWord.toLowerCase()} por nombre o teléfono`}
+          placeholder={`Buscar ${contactWord.toLowerCase()} por nombre o teléfono…`}
+          value={contactId}
+          onChange={setContactId}
+          options={[
+            { value: "new", label: `+ Nuevo ${contactWord.toLowerCase()} (no está en la lista)`, pinned: true },
+            ...contacts.map((c) => ({ value: c.id, label: c.label })),
+          ]}
+        />
         {contactId === "new" ? (
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Nombre">

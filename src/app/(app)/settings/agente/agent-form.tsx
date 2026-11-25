@@ -36,7 +36,7 @@ export function AgentForm({ values, keyStatus, canStoreKey, defaultBaseUrl }: Pr
           <label className="flex items-center gap-2 font-medium">
             <input type="checkbox" name="enabled" defaultChecked={values.enabled} /> Agente activado
           </label>
-          <p className="text-sm opacity-70">
+          <p className="text-sm text-muted">
             Cuando está activo, responde solo a los mensajes nuevos (Simulador y, desde la Fase 5, WhatsApp).
             Puedes pausarlo en cada conversación desde la Bandeja.
           </p>

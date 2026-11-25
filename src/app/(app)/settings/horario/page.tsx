@@ -87,7 +87,7 @@ export default async function HoursPage({ searchParams }: PageProps<"/settings/h
               <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
                 <span>
                   {formatDateTime(b.startsAt, business.timezone)} → {formatDateTime(b.endsAt, business.timezone)}
-                  <span className="opacity-70"> · {b.resourceName ?? "Todo el negocio"}{b.reason ? ` · ${b.reason}` : ""}</span>
+                  <span className="text-muted"> · {b.resourceName ?? "Todo el negocio"}{b.reason ? ` · ${b.reason}` : ""}</span>
                 </span>
                 <form action={deleteTimeOffAction}>
                   <input type="hidden" name="id" value={b.id} />

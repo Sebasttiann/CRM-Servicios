@@ -7,12 +7,15 @@
  *   npm run local -- --puerto 3001
  *   npm run local -- --produccion → compila y usa `next start` (sin recarga en caliente; más rápido y estable)
  *
- * Levanta PGlite (Postgres compilado a WebAssembly) guardado en .local/db y lo expone
+ * Levanta PGlite (Postgres compilado a WebAssembly) guardado en ~/.crm-light/db (fuera del
+ * proyecto, para que Next no recargue la página en bucle) y lo expone
  * como un Postgres normal en el puerto 54329, así la app usa el mismo código que en producción.
  */
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { LOCAL_DB_DIR, migrateLegacyDb } from "./local-paths";
 import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
@@ -27,7 +30,7 @@ const option = (name: string, fallback: string) => {
   return i >= 0 && args[i + 1] ? args[i + 1] : fallback;
 };
 
-const DB_DIR = ".local/db";
+const DB_DIR = LOCAL_DB_DIR;
 const DB_PORT = 54329;
 const APP_PORT = option("--puerto", "3000");
 const DATABASE_URL = `postgres://postgres:postgres@127.0.0.1:${DB_PORT}/postgres`;
@@ -43,10 +46,13 @@ function localSecret(file: string): string {
 async function main() {
   if (flag("--reset")) {
     rmSync(".local", { recursive: true, force: true });
+    rmSync(LOCAL_DB_DIR, { recursive: true, force: true });
     console.log("• Base local borrada");
   }
 
   mkdirSync(".local", { recursive: true });
+  if (migrateLegacyDb()) console.log(`• Base local movida a ${LOCAL_DB_DIR}`);
+  mkdirSync(dirname(LOCAL_DB_DIR), { recursive: true });
   console.log("• Iniciando la base de datos local…");
   const pg = await PGlite.create({ dataDir: DB_DIR, extensions: { btree_gist } });
   const server = new PGLiteSocketServer({ db: pg, port: DB_PORT, host: "127.0.0.1" });

@@ -14,7 +14,8 @@ Agenda + agente de IA por WhatsApp, adaptable a cualquier negocio de servicios.
 - **Fase 4 terminada:** agente (`src/agent/`): cliente OpenAI-compatible, 11 herramientas validadas, ejecutor con las reglas, cola con debounce y Ajustes → Agente IA (clave cifrada, FAQ, registro de respuestas).
 - **Fase 5 terminada:** WhatsApp vía Zernio (`src/channels/zernio*.ts`): adaptador, webhook firmado e idempotente, ventana de 24 h, recordatorios 24 h/2 h con plantilla, `/api/cron/tick` y Ajustes → WhatsApp. **Contrato de Zernio tomado del CRM Laravel; falta probarlo con una cuenta real.**
 - **Fase 6 terminada:** Ajustes → Nicho: cambiar de nicho con vista previa y "cambio limpio" (`applyNichePack(..., { replace })`), generador con IA (`src/niche/generate.ts`, valida con Zod y reintenta), exportar/importar JSON y paquete `general` ("Otro negocio de servicios").
-- **Siguiente: Fase 6D** — diseño (ver lista de pendientes de UX en la especificación). Después, Fase 7: despliegue.
+- **Fase 6D terminada:** diseño: tokens de color (`bg-brand`, `text-muted`, `text-brand-ink` en `globals.css`), color de marca aplicado a todo el panel, menú con página activa y barra inferior móvil (`src/components/app-nav.tsx`), buscador (`search-select.tsx`) y Pipeline arrastrable.
+- **Siguiente: Fase 7** — despliegue (Vercel + Supabase, Docker, Coolify), `setup.sql` y guía de errores.
 
 ## Comandos
 
@@ -41,7 +42,7 @@ Agenda + agente de IA por WhatsApp, adaptable a cualquier negocio de servicios.
 8. **Cada página y cada acción protegida llama a `requireStaff()` / `requireAdmin()` (`src/lib/session.ts`) por sí misma.** El layout también redirige, pero no basta: la página se ejecuta en paralelo y puede filtrar datos (pasó con el Inicio). Una página nueva del panel va en `src/app/(app)/`.
 9. **Solo el primer usuario puede registrarse.** Lo exige un hook en `src/lib/auth.ts`, no la interfaz; añadir personal (Fase posterior) debe pasar por una invitación del admin, nunca abriendo el registro.
 10. **Las citas solo se crean con `bookAppointment` (`src/scheduling/availability.ts`)**, que exige que el horario salga del motor. El motor no usa la hora del servidor: todo se calcula en la zona del negocio con `src/scheduling/time.ts`. Para un cambio en el motor, primero la prueba en `tests/scheduling.test.ts`.
-11. **Estilos repetidos solo en `src/components/ui.tsx`** (`ButtonLink`, `Chip`, `Badge`, `Notice`, `Card`, `ListBox`, `PageHeader`…). En una pantalla nueva, úsalos en vez de copiar clases de Tailwind: el rediseño de la Fase 6D se hace en ese archivo. Los pendientes de UX se anotan en la especificación (punto 9).
+11. **Colores solo con tokens** (`globals.css`): `bg-canvas`, `bg-surface`, `bg-surface-2`, `border-line`, `bg-sidebar`, `bg-brand`/`text-brand-fg`/`text-brand-ink`, `text-muted`. Nunca `blue-600`, `border-black/10` ni `opacity-60` para texto: el color de marca lo elige el negocio y debe verse bien en claro y oscuro. **Animaciones** con las clases de `globals.css` (`animate-enter` con `--i` para escalonar, `animate-pop`, `animate-grow`, `lift`, `press`); respetan "reducir movimiento". **Estilos repetidos solo en `src/components/ui.tsx`** (`ButtonLink`, `Chip`, `Badge`, `Notice`, `Card`, `ListBox`, `PageHeader`…). En una pantalla nueva, úsalos en vez de copiar clases de Tailwind: el rediseño de la Fase 6D se hace en ese archivo. Los pendientes de UX se anotan en la especificación (punto 9).
 
 ## Cosas que sorprenden
 

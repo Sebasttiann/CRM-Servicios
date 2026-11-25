@@ -18,20 +18,20 @@ export type ButtonVariant = "primary" | "secondary" | "danger" | "ghost";
 export type ButtonSize = "sm" | "md" | "lg";
 
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: "bg-blue-600 font-medium text-white hover:bg-blue-700",
-  secondary: "border border-black/15 hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10",
+  primary: "bg-brand font-medium text-brand-fg shadow-soft hover:brightness-105 hover:shadow-lift",
+  secondary: "border border-line bg-surface hover:bg-surface-2",
   danger:
-    "border border-red-300 text-red-700 hover:bg-red-50 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950",
+    "border border-red-300 bg-surface text-red-700 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950",
   ghost: "opacity-70 hover:opacity-100 hover:underline",
 };
 const SIZE: Record<ButtonSize, string> = {
-  sm: "rounded-md px-2 py-0.5 text-xs",
-  md: "rounded-lg px-3 py-1.5 text-sm",
-  lg: "rounded-lg px-4 py-2 text-sm",
+  sm: "rounded-lg px-2.5 py-1 text-xs",
+  md: "rounded-xl px-3.5 py-2 text-sm",
+  lg: "rounded-xl px-4 py-2.5 text-sm",
 };
 
 export function buttonClass({ variant = "primary", size = "md" }: { variant?: ButtonVariant; size?: ButtonSize } = {}) {
-  return cx("inline-flex items-center justify-center disabled:cursor-not-allowed disabled:opacity-60", VARIANT[variant], SIZE[size]);
+  return cx("press inline-flex items-center justify-center gap-1.5 disabled:cursor-not-allowed disabled:opacity-60", VARIANT[variant], SIZE[size]);
 }
 
 /** Enlace con aspecto de botón. */
@@ -52,8 +52,8 @@ export function Chip({ active, className, ...props }: ComponentProps<typeof Link
       {...props}
       aria-current={active ? "true" : undefined}
       className={cx(
-        "rounded-full border px-3 py-1",
-        active ? "border-blue-600 bg-blue-600 text-white" : "border-black/15 dark:border-white/20",
+        "press rounded-full border px-3.5 py-1.5",
+        active ? "border-brand bg-brand text-brand-fg shadow-soft" : "border-line bg-surface hover:bg-surface-2",
         className,
       )}
     />
@@ -69,21 +69,21 @@ export function ChipRow({ children }: { children: ReactNode }) {
 export type Tone = "neutral" | "blue" | "green" | "amber" | "red";
 
 const BADGE: Record<Tone, string> = {
-  neutral: "bg-black/5 dark:bg-white/10",
-  blue: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200",
+  neutral: "bg-surface-2 text-muted ring-1 ring-line ring-inset",
+  blue: "bg-brand/15 text-foreground",
   green: "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200",
   amber: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200",
   red: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200",
 };
 
 export function Badge({ tone = "neutral", className, children }: { tone?: Tone; className?: string; children: ReactNode }) {
-  return <span className={cx("rounded-full px-2 py-0.5 text-xs", BADGE[tone], className)}>{children}</span>;
+  return <span className={cx("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium", BADGE[tone], className)}>{children}</span>;
 }
 
 /* ───────── Avisos ───────── */
 
 const NOTICE: Record<Exclude<Tone, "blue" | "neutral"> | "info", string> = {
-  info: "bg-black/5 dark:bg-white/10",
+  info: "bg-surface-2 ring-1 ring-line ring-inset",
   green: "bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-200",
   amber: "bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-200",
   red: "bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-200",
@@ -100,13 +100,13 @@ export function Notice({
   className?: string;
   children: ReactNode;
 }) {
-  return <p role={role} className={cx("rounded-lg px-3 py-2 text-sm", NOTICE[tone], className)}>{children}</p>;
+  return <p role={role} className={cx("animate-fade rounded-xl px-3.5 py-2.5 text-sm", NOTICE[tone], className)}>{children}</p>;
 }
 
 /** Caja punteada para "todavía no hay nada aquí". */
 export function EmptyState({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <p className={cx("rounded-lg border border-dashed border-black/20 p-4 text-sm opacity-70 dark:border-white/25", className)}>
+    <p className={cx("rounded-2xl border border-dashed border-line bg-surface/60 p-5 text-sm text-muted", className)}>
       {children}
     </p>
   );
@@ -114,7 +114,7 @@ export function EmptyState({ children, className }: { children: ReactNode; class
 
 /* ───────── Contenedores ───────── */
 
-export const cardClass = "rounded-xl border border-black/10 p-4 dark:border-white/15";
+export const cardClass = "rounded-2xl border border-line bg-surface p-5 shadow-soft";
 
 export function Card({ className, ...props }: ComponentProps<"div">) {
   return <div {...props} className={cx(cardClass, className)} />;
@@ -125,7 +125,7 @@ export function ListBox({ className, ...props }: ComponentProps<"ul">) {
   return (
     <ul
       {...props}
-      className={cx("divide-y divide-black/10 rounded-xl border border-black/10 dark:divide-white/10 dark:border-white/15", className)}
+      className={cx("divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface shadow-soft", className)}
     />
   );
 }
@@ -148,12 +148,12 @@ export function PageHeader({
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
         {back ? (
-          <Link href={back.href} className="text-sm opacity-70 hover:underline">
+          <Link href={back.href} className="text-sm text-muted hover:underline">
             ← {back.label}
           </Link>
         ) : null}
-        <h1 className="text-2xl font-bold">{title}</h1>
-        {description ? <p className="text-sm opacity-70">{description}</p> : null}
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.7rem]">{title}</h1>
+        {description ? <p className="text-sm text-muted">{description}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2 text-sm">{actions}</div> : null}
     </div>
@@ -164,12 +164,12 @@ export function SectionTitle({ children, description }: { children: ReactNode; d
   return (
     <div>
       <h2 className="text-lg font-semibold">{children}</h2>
-      {description ? <p className="text-sm opacity-70">{description}</p> : null}
+      {description ? <p className="text-sm text-muted">{description}</p> : null}
     </div>
   );
 }
 
 /** Texto secundario (fechas, ayudas, "sin datos"). */
 export function Muted({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={cx("text-sm opacity-60", className)}>{children}</p>;
+  return <p className={cx("text-sm text-muted", className)}>{children}</p>;
 }

@@ -19,7 +19,7 @@ export default async function ServicesPage() {
 
   return (
     <div className="max-w-3xl space-y-6">
-      <p className="text-sm opacity-70">
+      <p className="text-sm text-muted">
         La duración define cuánto ocupa cada cita. El margen es el tiempo libre que queda después (limpieza, preparar la sala).
         Desactivar un servicio no borra sus citas.
       </p>
@@ -29,7 +29,7 @@ export default async function ServicesPage() {
         ))}
       </div>
       <details>
-        <summary className="cursor-pointer text-sm font-medium text-blue-600">+ Nuevo servicio</summary>
+        <summary className="cursor-pointer text-sm font-medium text-brand-ink">+ Nuevo servicio</summary>
         <div className="mt-3">
           <ServiceForm currency={business.currency} />
         </div>

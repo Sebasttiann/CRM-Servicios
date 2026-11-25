@@ -32,7 +32,7 @@ export default async function WhatsappPage() {
           WhatsApp vía Zernio {conn ? <Badge tone={STATUS[conn.status].tone}>{STATUS[conn.status].label}</Badge> : <Badge>Sin conectar</Badge>}
         </p>
         {conn?.lastError ? <p className="text-sm text-red-600 dark:text-red-400">{conn.lastError}</p> : null}
-        <p className="text-sm opacity-70">
+        <p className="text-sm text-muted">
           Prueba todo primero con el Simulador: el agente funciona igual. WhatsApp es el último paso.
         </p>
       </Card>
@@ -53,14 +53,14 @@ export default async function WhatsappPage() {
           4 · Configurar el webhook en Zernio
         </SectionTitle>
         <Card className="space-y-2 text-sm">
-          <p><span className="opacity-60">URL:</span> <code className="break-all">{webhookUrl}</code></p>
+          <p><span className="text-muted">URL:</span> <code className="break-all">{webhookUrl}</code></p>
           {conn?.webhookSecret ? (
             <details>
               <summary className="cursor-pointer opacity-80">Mostrar secreto (no lo muestres al grabar)</summary>
               <code className="mt-2 block break-all">{conn.webhookSecret}</code>
             </details>
           ) : (
-            <p className="opacity-60">El secreto aparece aquí después de guardar.</p>
+            <p className="text-muted">El secreto aparece aquí después de guardar.</p>
           )}
         </Card>
         {isLocal ? (

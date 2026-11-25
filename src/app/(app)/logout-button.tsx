@@ -20,7 +20,7 @@ export function LogoutButton() {
       type="button"
       onClick={logout}
       disabled={busy}
-      className="text-sm opacity-70 hover:underline disabled:opacity-40"
+      className="press border-l border-line pl-2.5 text-sm text-muted hover:text-foreground disabled:opacity-40"
     >
       Salir
     </button>

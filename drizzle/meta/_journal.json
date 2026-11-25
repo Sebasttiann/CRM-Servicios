@@ -36,6 +36,13 @@
       "when": 1795546381049,
       "tag": "0004_whatsapp",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795632756257,
+      "tag": "0005_contact_birth_date",
+      "breakpoints": true
     }
   ]
 }

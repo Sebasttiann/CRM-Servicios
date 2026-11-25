@@ -33,7 +33,7 @@ export async function createContactAction(_prev: FormState, formData: FormData):
   try {
     const created = await createContact(
       db,
-      { fullName: base.fullName ?? "", phone: base.phone, email: base.email, notes: base.notes, customFields: custom },
+      { fullName: base.fullName ?? "", phone: base.phone, email: base.email, birthDate: base.birthDate, notes: base.notes, customFields: custom },
       customFields,
     );
     id = created.id;
@@ -64,6 +64,7 @@ export async function updateContactAction(_prev: FormState, formData: FormData):
         fullName: base.fullName ?? "",
         phone: base.phone,
         email: base.email,
+        birthDate: base.birthDate,
         notes: base.notes,
         stageId,
         customFields: custom,
@@ -102,5 +103,6 @@ export async function moveStageAction(formData: FormData) {
   if (!parsed.success) return;
   await changeStage(getDb(), parsed.data.contactId, parsed.data.stageId, me.staffId);
   revalidatePath("/pipeline");
+  revalidatePath("/bandeja", "layout");
   revalidatePath(`/contactos/${parsed.data.contactId}`);
 }

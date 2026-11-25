@@ -40,7 +40,7 @@ async function SetupGate() {
 
 export default function SetupPage() {
   return (
-    <Suspense fallback={<p className="text-sm opacity-60">Cargando…</p>}>
+    <Suspense fallback={<p className="text-sm text-muted">Cargando…</p>}>
       <SetupGate />
     </Suspense>
   );

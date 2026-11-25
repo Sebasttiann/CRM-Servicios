@@ -5,8 +5,8 @@ import type { ComponentProps, ReactNode } from "react";
 import { buttonClass, cx, Notice, type ButtonVariant } from "./ui";
 
 export const inputClass =
-  "w-full rounded-lg border border-black/15 bg-transparent px-3 py-2 text-sm outline-none " +
-  "focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 dark:border-white/20";
+  "w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm outline-none transition " +
+  "placeholder:text-muted/70 hover:border-foreground/20 focus:border-brand focus:ring-4 focus:ring-brand/15";
 
 export function Field({
   label,
@@ -21,7 +21,7 @@ export function Field({
     <label className="block space-y-1">
       <span className="text-sm font-medium">{label}</span>
       {children}
-      {hint ? <span className="block text-xs opacity-60">{hint}</span> : null}
+      {hint ? <span className="block text-xs text-muted">{hint}</span> : null}
     </label>
   );
 }

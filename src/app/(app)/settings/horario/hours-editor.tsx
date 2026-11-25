@@ -56,7 +56,7 @@ export function HoursEditor({ resourceId, rules }: { resourceId: string; rules: 
                 {d.label}
               </label>
               <div className="flex-1 space-y-2">
-                {!open ? <p className="pt-2 text-sm opacity-50">Cerrado</p> : null}
+                {!open ? <p className="pt-2 text-sm text-muted">Cerrado</p> : null}
                 {ranges.map((r, i) => (
                   <div key={i} className="flex items-center gap-2">
                     <input
@@ -67,7 +67,7 @@ export function HoursEditor({ resourceId, rules }: { resourceId: string; rules: 
                       className={`${inputClass} w-32`}
                       required
                     />
-                    <span className="text-sm opacity-60">a</span>
+                    <span className="text-sm text-muted">a</span>
                     <input
                       type="time"
                       aria-label={`${d.label}: cierra`}
@@ -79,7 +79,7 @@ export function HoursEditor({ resourceId, rules }: { resourceId: string; rules: 
                     <button
                       type="button"
                       onClick={() => update(d.weekday, ranges.filter((_, j) => j !== i))}
-                      className="rounded px-2 text-sm opacity-60 hover:opacity-100"
+                      className="rounded px-2 text-sm text-muted hover:opacity-100"
                       aria-label="Quitar tramo"
                     >
                       ✕
@@ -93,7 +93,7 @@ export function HoursEditor({ resourceId, rules }: { resourceId: string; rules: 
                       const last = ranges[ranges.length - 1];
                       update(d.weekday, [...ranges, { start: last?.end ?? "15:00", end: "19:00" }]);
                     }}
-                    className="text-sm text-blue-600 hover:underline"
+                    className="text-sm text-brand-ink hover:underline"
                   >
                     + Agregar tramo (p. ej. turno tarde)
                   </button>

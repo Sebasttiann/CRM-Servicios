@@ -65,7 +65,19 @@ const baseSchema = z.object({
   phone: z.string().optional(),
   email: z.union([z.literal(""), z.email("Correo no válido.")]).optional(),
   notes: z.string().max(5000).optional(),
+  birthDate: z.string().optional(),
 });
+
+/** "AAAA-MM-DD" real, entre 1900 y hoy. Vacío → null. */
+export function parseBirthDate(value: string | undefined, today = new Date()): string | null {
+  const v = value?.trim();
+  if (!v) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  const d = m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;
+  if (!m || !d || d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[3]) throw new ContactError("Fecha de nacimiento no válida.");
+  if (+m[1] < 1900 || v > today.toISOString().slice(0, 10)) throw new ContactError("La fecha de nacimiento no puede ser futura ni anterior a 1900.");
+  return v;
+}
 
 export type ContactInput = z.input<typeof baseSchema> & {
   stageId?: string | null;
@@ -86,6 +98,7 @@ function cleanBase(input: ContactInput) {
     phone,
     email: parsed.data.email || null,
     notes: parsed.data.notes?.trim() || null,
+    birthDate: parseBirthDate(parsed.data.birthDate),
   };
 }
 
@@ -134,6 +147,8 @@ export async function updateContact(
       .update(contacts)
       .set({
         ...base,
+        // Si quien llama no manda la fecha, se conserva la que había.
+        birthDate: input.birthDate === undefined ? current.birthDate : base.birthDate,
         customFields: { ...current.customFields, ...parseCustomFields(defs, input.customFields ?? {}) },
         agentEnabled: input.agentEnabled ?? current.agentEnabled,
         updatedAt: new Date(),

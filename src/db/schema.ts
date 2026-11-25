@@ -11,6 +11,7 @@ import { sql, type SQL } from "drizzle-orm";
 import {
   boolean,
   check,
+  date,
   index,
   integer,
   jsonb,
@@ -363,6 +364,8 @@ export const contacts = pgTable(
     fullName: text("full_name"),
     phone: text("phone").unique(), // E.164, p. ej. +51999888777
     email: text("email"),
+    /** "AAAA-MM-DD", sin hora ni zona. */
+    birthDate: date("birth_date", { mode: "string" }),
     source: text("source").$type<ContactSource>().notNull().default("manual"),
     stageId: uuid("stage_id").references(() => pipelineStages.id, {
       onDelete: "set null",

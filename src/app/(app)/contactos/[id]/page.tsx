@@ -92,7 +92,7 @@ export default async function ContactPage({ params }: PageProps<"/contactos/[id]
             ) : (
               <ul className="space-y-1 text-sm">
                 {appts.map((a) => (
-                  <li key={a.id} className={upcoming.includes(a) ? "font-medium" : "opacity-70"}>
+                  <li key={a.id} className={upcoming.includes(a) ? "font-medium" : "text-muted"}>
                     {formatDateTime(a.startsAt, tz)} · {a.service} · {APPOINTMENT_STATUS[a.status].label}
                   </li>
                 ))}
@@ -106,10 +106,10 @@ export default async function ContactPage({ params }: PageProps<"/contactos/[id]
             {timeline.length === 0 ? (
               <Muted>Sin actividad todavía.</Muted>
             ) : (
-              <ol className="space-y-3 border-l border-black/10 pl-4 dark:border-white/15">
+              <ol className="space-y-3 border-l border-line pl-4">
                 {timeline.map((a) => (
                   <li key={a.id} className="text-sm">
-                    <p className="text-xs opacity-60">
+                    <p className="text-xs text-muted">
                       {formatDateTime(a.createdAt, tz)} · {KIND_LABEL[a.kind]} · {actorName(a.actor)}
                     </p>
                     <p className="whitespace-pre-wrap">{a.body}</p>

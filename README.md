@@ -4,7 +4,7 @@ Agenda + agente de IA por WhatsApp para negocios de servicios (clínicas dentale
 jurídicos, estética, talleres…). Una instalación = un negocio. Se adapta a tu nicho con un
 *paquete de nicho* (vocabulario, servicios, etapas, prompt del agente) sin escribir código.
 
-> **Estado: en construcción (Fase 6 de 8).** Ya funcionan el login, el asistente de
+> **Estado: en construcción (Fase 6D de 8).** Ya funcionan el login, el asistente de
 > instalación, la agenda, los contactos, el pipeline, la bandeja, el Simulador y el agente de
 > IA, la conexión con WhatsApp (Zernio) y los recordatorios automáticos.
 > El plan completo está en [`docs/ESPECIFICACION.md`](docs/ESPECIFICACION.md).
@@ -21,7 +21,7 @@ npm run local
 Abre http://localhost:3000. La primera vez te pedirá crear tu cuenta de administrador y
 terminar un asistente de 2 pasos (nombre, zona horaria y nicho). El registro se cierra después
 de crear esa primera cuenta. Verás un negocio de demostración (clínica dental) con contactos,
-servicios y una cita. La base de datos es un Postgres embebido guardado en `.local/` (no se sube a Git).
+servicios y una cita. La base de datos es un Postgres embebido guardado en `~/.crm-light/db` (fuera del proyecto, para que Next no recargue la página en bucle; los secretos locales siguen en `.local/`, que no se sube a Git).
 
 | Comando | Qué hace |
 |---|---|
@@ -36,6 +36,7 @@ servicios y una cita. La base de datos es un Postgres embebido guardado en `.loc
 
 - Inicio de sesión (better-auth), primer administrador y asistente `/setup`.
 - **Agenda semanal**: crear citas en horarios libres, confirmar, marcar atendida o no asistió, cancelar.
+- **Tu marca**: el color que elijas en Ajustes se aplica a toda la interfaz, en claro y oscuro, y se ve bien en el móvil.
 - **Contactos** con búsqueda, campos propios de tu nicho y línea de tiempo (notas, citas, cambios de etapa).
 - **Pipeline** por etapas y **Bandeja** de conversaciones que se actualiza sola.
 - **Simulador**: escribe como si fueras un cliente y prueba todo sin conectar WhatsApp.

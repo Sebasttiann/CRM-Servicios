@@ -113,10 +113,10 @@ export default async function AgentSettingsPage() {
                     {r.conversationId ? (
                       <Link href={`/bandeja/${r.conversationId}`} className="font-medium hover:underline">{r.contactName ?? "Conversación"}</Link>
                     ) : null}
-                    <span className="opacity-60">{formatDateTime(r.createdAt, business.timezone)}</span>
-                    <span className="opacity-60">· {r.tokensIn + r.tokensOut} tokens · {(Number(r.costCents) / 100).toFixed(4)} USD</span>
+                    <span className="text-muted">{formatDateTime(r.createdAt, business.timezone)}</span>
+                    <span className="text-muted">· {r.tokensIn + r.tokensOut} tokens · {(Number(r.costCents) / 100).toFixed(4)} USD</span>
                   </p>
-                  {tools.length ? <p className="opacity-70">Herramientas: {tools.join(" → ")}</p> : null}
+                  {tools.length ? <p className="text-muted">Herramientas: {tools.join(" → ")}</p> : null}
                   {r.error ? <p className={r.outcome === "skipped" ? "text-amber-700 dark:text-amber-400" : "text-red-600 dark:text-red-400"}>{r.error}</p> : null}
                 </li>
               );

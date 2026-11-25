@@ -26,7 +26,7 @@ export function CopyPromptButton({ text }: { text: string }) {
         <p className="text-sm text-red-600">No se pudo copiar automáticamente. Selecciona el texto de abajo y cópialo.</p>
       ) : null}
       {state === "failed" ? (
-        <textarea readOnly rows={6} value={text} className="w-full rounded-lg border border-black/15 bg-transparent p-2 font-mono text-xs dark:border-white/20" />
+        <textarea readOnly rows={6} value={text} className="w-full rounded-lg border border-line bg-transparent p-2 font-mono text-xs" />
       ) : null}
     </div>
   );

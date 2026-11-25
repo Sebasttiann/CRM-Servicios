@@ -1,7 +1,7 @@
 /** Consultas de la bandeja: lista de conversaciones e hilo de mensajes. */
 import { and, asc, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { contacts, conversations, messages, staff } from "@/db/schema";
+import { contacts, conversations, messages, pipelineStages, staff } from "@/db/schema";
 
 export async function listConversations(db: Db, opts: { onlyUnread?: boolean; limit?: number } = {}) {
   const rows = await db
@@ -16,9 +16,12 @@ export async function listConversations(db: Db, opts: { onlyUnread?: boolean; li
       contactName: contacts.fullName,
       contactPhone: contacts.phone,
       needsHuman: contacts.needsHuman,
+      stageId: contacts.stageId,
+      stageName: pipelineStages.name,
     })
     .from(conversations)
     .innerJoin(contacts, eq(contacts.id, conversations.contactId))
+    .leftJoin(pipelineStages, eq(pipelineStages.id, contacts.stageId))
     .where(opts.onlyUnread ? gt(conversations.unreadCount, 0) : undefined)
     .orderBy(sql`${conversations.lastMessageAt} desc nulls last`)
     .limit(opts.limit ?? 100);

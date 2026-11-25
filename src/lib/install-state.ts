@@ -12,6 +12,8 @@ export type InstallState = {
   /** El asistente de instalación terminó. */
   setupDone: boolean;
   businessName: string | null;
+  /** Color de marca (#rrggbb) o null. */
+  brandColor: string | null;
 };
 
 export async function getInstallState(): Promise<InstallState> {
@@ -24,5 +26,6 @@ export async function getInstallState(): Promise<InstallState> {
     hasAdmin: users.total > 0,
     setupDone: Boolean(business?.setupCompletedAt),
     businessName: business?.name ?? null,
+    brandColor: business?.brandColor ?? null,
   };
 }

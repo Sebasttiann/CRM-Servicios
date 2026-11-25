@@ -28,7 +28,7 @@ export default async function SettingsPage() {
           policy: { ...DEFAULT_BOOKING_POLICY, ...business.bookingPolicy },
         }}
       />
-      <hr className="max-w-xl border-black/10 dark:border-white/15" />
+      <hr className="max-w-xl border-line" />
       <PasswordForm />
     </div>
   );

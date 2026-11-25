@@ -58,8 +58,8 @@ export default async function SimulatorPage({ searchParams }: PageProps<"/simula
         people={people.map((p) => ({ id: p.id, label: [p.fullName ?? "Sin nombre", p.phone].filter(Boolean).join(" · ") }))}
       />
 
-      <div className="rounded-[2rem] border-4 border-black/80 bg-black/[0.02] p-3 shadow-sm dark:border-white/30 dark:bg-white/[0.03]">
-        <p className="mb-2 border-b border-black/10 pb-2 text-center text-sm font-medium dark:border-white/15">{business.name}</p>
+      <div className="rounded-[2.25rem] border-[6px] border-sidebar bg-surface p-3 shadow-lift">
+        <p className="mb-2 border-b border-line pb-2 text-center text-sm font-medium">{business.name}</p>
         <div className="max-h-[50vh] min-h-48 overflow-y-auto px-1">
           <ChatThread items={items} timezone={business.timezone} perspective="contact" />
         </div>

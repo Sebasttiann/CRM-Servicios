@@ -53,7 +53,7 @@ export function NicheStudio({ niches, activeKey, aiReady, externalPrompt }: Prop
           {aiReady ? (
             <SubmitButton pending="La IA está armando el nicho (puede tardar ~30 s)…">Generar con IA</SubmitButton>
           ) : (
-            <p className="text-sm opacity-70">Configura primero la clave y el modelo en Ajustes → Agente IA.</p>
+            <p className="text-sm text-muted">Configura primero la clave y el modelo en Ajustes → Agente IA.</p>
           )}
         </form>
       </section>
@@ -80,9 +80,9 @@ export function NicheStudio({ niches, activeKey, aiReady, externalPrompt }: Prop
       {state.preview && state.packJson ? (
         <Card className="space-y-4">
           <div>
-            <p className="text-xs uppercase tracking-wide opacity-60">Vista previa</p>
+            <p className="text-xs uppercase tracking-wide text-muted">Vista previa</p>
             <h3 className="text-lg font-semibold">{state.preview.label}</h3>
-            <p className="text-sm opacity-70">
+            <p className="text-sm text-muted">
               Vocabulario: {state.preview.terminology} · Agente: {state.preview.agentName} · {state.preview.services} servicio(s)
             </p>
           </div>

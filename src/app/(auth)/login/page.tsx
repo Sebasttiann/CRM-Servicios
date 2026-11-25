@@ -17,7 +17,7 @@ async function LoginGate() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<p className="text-sm opacity-60">Cargando…</p>}>
+    <Suspense fallback={<p className="text-sm text-muted">Cargando…</p>}>
       <LoginGate />
     </Suspense>
   );

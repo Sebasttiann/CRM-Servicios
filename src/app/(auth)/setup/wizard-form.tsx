@@ -26,9 +26,9 @@ export function WizardForm({ defaults, niches, timezones, detectTimezone }: Prop
   return (
     <form action={action} className="space-y-4">
       <div>
-        <p className="text-xs font-medium uppercase tracking-wide opacity-60">Paso 2 de 2</p>
+        <p className="text-xs font-medium uppercase tracking-wide text-muted">Paso 2 de 2</p>
         <h2 className="text-lg font-semibold">Cuéntanos de tu negocio</h2>
-        <p className="mt-1 text-sm opacity-70">
+        <p className="mt-1 text-sm text-muted">
           Podrás cambiarlo después en Ajustes. El nicho define los servicios, las etapas y el
           tono del agente.
         </p>

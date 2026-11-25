@@ -15,14 +15,14 @@ const TABS = [
 export function SettingsTabs() {
   const pathname = usePathname();
   return (
-    <nav className="flex gap-1 overflow-x-auto border-b border-black/10 text-sm dark:border-white/15">
+    <nav className="-mx-1 flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-line bg-surface p-1 text-sm shadow-soft sm:mx-0 sm:inline-flex">
       {TABS.map((t) => {
         const active = pathname === t.href;
         return (
           <Link
             key={t.href}
             href={t.href}
-            className={`whitespace-nowrap border-b-2 px-3 py-2 ${active ? "border-blue-600 font-medium" : "border-transparent opacity-70 hover:opacity-100"}`}
+            className={`press whitespace-nowrap rounded-xl px-3.5 py-2 ${active ? "bg-brand font-medium text-brand-fg shadow-soft" : "text-muted hover:bg-surface-2 hover:text-foreground"}`}
           >
             {t.label}
           </Link>

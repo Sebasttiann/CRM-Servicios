@@ -1,7 +1,7 @@
 /**
  * Restablece la contraseña de una cuenta cuando se olvidó (no hay correo de recuperación).
  *
- *   npm run admin:reset-password                       → modo local (.local/db), única cuenta
+ *   npm run admin:reset-password                       → modo local (~/.crm-light/db), única cuenta
  *   npm run admin:reset-password -- --correo ana@x.com → si hay varias cuentas
  *   npm run admin:reset-password -- --remoto           → usa DATABASE_URL (Supabase, VPS…)
  *   npm run admin:reset-password -- --carpeta ruta/db  → otra base local (p. ej. una copia)
@@ -16,6 +16,7 @@ import { eq } from "drizzle-orm";
 import type { Db } from "../src/db/client";
 import { authSession, authUser } from "../src/db/schema";
 import { createAuth } from "../src/lib/auth";
+import { LOCAL_DB_DIR, migrateLegacyDb } from "./local-paths";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(name);
@@ -24,7 +25,8 @@ const option = (name: string) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 
-const LOCAL_DIR = ".local/db";
+migrateLegacyDb();
+const LOCAL_DIR = LOCAL_DB_DIR;
 const LOCAL_PORT = 54329;
 
 function portInUse(port: number): Promise<boolean> {
