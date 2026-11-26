@@ -30,7 +30,7 @@ export default async function WhatsappPage() {
     <div className="space-y-10">
       <Card className="max-w-2xl space-y-2">
         <p className="flex items-center gap-2 font-medium">
-          WhatsApp vía Zernio {conn ? <Badge tone={STATUS[conn.status].tone}>{STATUS[conn.status].label}</Badge> : <Badge>Sin conectar</Badge>}
+          WhatsApp, Instagram y Messenger vía Zernio {conn ? <Badge tone={STATUS[conn.status].tone}>{STATUS[conn.status].label}</Badge> : <Badge>Sin conectar</Badge>}
         </p>
         {conn?.lastError ? <p className="text-sm text-red-600 dark:text-red-400">{conn.lastError}</p> : null}
         <p className="text-sm text-muted">
@@ -41,6 +41,8 @@ export default async function WhatsappPage() {
       <WhatsappForm
         values={{
           accountId: conn?.accountId ?? "",
+          instagramAccountId: conn?.settings.instagramAccountId ?? "",
+          messengerAccountId: conn?.settings.messengerAccountId ?? "",
           displayName: conn?.displayName ?? "",
           templateName: conn?.settings.reminderTemplate?.name ?? "",
           templateLanguage: conn?.settings.reminderTemplate?.language ?? "es",

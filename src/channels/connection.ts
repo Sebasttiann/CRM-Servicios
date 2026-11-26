@@ -1,7 +1,7 @@
 /** Conexión de WhatsApp vía Zernio: credenciales cifradas en la base (una por instalación). */
 import { desc, eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { channelConnections, type ConnectionSettings } from "@/db/schema";
+import { channelConnections, type Channel, type ConnectionSettings } from "@/db/schema";
 import { decrypt, encrypt } from "@/lib/crypto";
 
 export type ZernioConnection = {
@@ -57,6 +57,8 @@ export async function saveZernioConnection(
   input: {
     apiKey?: string;
     accountId: string;
+    instagramAccountId?: string | null;
+    messengerAccountId?: string | null;
     webhookSecret?: string;
     displayName?: string | null;
     reminderTemplate?: ConnectionSettings["reminderTemplate"] | null;
@@ -69,6 +71,8 @@ export async function saveZernioConnection(
   if (!apiKey) throw new Error("Falta la clave de API de Zernio.");
   const settings: ConnectionSettings = {
     accountId: input.accountId,
+    ...(input.instagramAccountId ? { instagramAccountId: input.instagramAccountId } : {}),
+    ...(input.messengerAccountId ? { messengerAccountId: input.messengerAccountId } : {}),
     ...(input.reminderTemplate ? { reminderTemplate: input.reminderTemplate } : {}),
   };
   const values = {
@@ -90,6 +94,13 @@ export async function saveZernioConnection(
   } else {
     await db.insert(channelConnections).values(values);
   }
+}
+
+/** Cuenta de Zernio por la que se habla en cada canal. */
+export function accountForChannel(conn: Pick<ZernioConnection, "accountId" | "settings">, channel: Channel): string | null {
+  if (channel === "instagram") return conn.settings.instagramAccountId ?? null;
+  if (channel === "messenger") return conn.settings.messengerAccountId ?? null;
+  return conn.accountId;
 }
 
 export async function setConnectionStatus(db: Db, id: string, status: ZernioConnection["status"], lastError: string | null) {

@@ -8,7 +8,8 @@ import { activities, contacts, conversations, pipelineStages } from "@/db/schema
 import { ChatThread } from "@/components/chat";
 import { ButtonLink, cx } from "@/components/ui";
 import { CHANNEL_LABEL } from "@/channels/labels";
-import { getZernioConnection } from "@/channels/connection";
+import { accountForChannel, getZernioConnection } from "@/channels/connection";
+import { ChannelBadge } from "@/components/channel-icon";
 import { getThread } from "@/crm/inbox";
 import { agentBlockedReason, getAgentSettings } from "@/agent/settings";
 import { formatDateTime } from "@/lib/format";
@@ -57,8 +58,8 @@ export default async function ConversationPage({ params }: PageProps<"/bandeja/[
   const replyBlocked =
     conversation.provider === "simulator"
       ? undefined
-      : whatsapp?.status !== "active"
-        ? "Para responder por WhatsApp desde aquí, conéctalo en Ajustes → WhatsApp."
+      : whatsapp?.status !== "active" || !accountForChannel(whatsapp, conversation.channel)
+        ? `Para responder por ${CHANNEL_LABEL[conversation.channel]} desde aquí, conéctalo en Ajustes → WhatsApp.`
         : undefined;
 
   const name = contact.fullName ?? contact.phone ?? "Sin nombre";
@@ -81,7 +82,7 @@ export default async function ConversationPage({ params }: PageProps<"/bandeja/[
           <div className="min-w-0 flex-1">
             <Link href={`/contactos/${contact.id}`} className="block truncate font-semibold hover:underline">{name}</Link>
             <p className="truncate text-xs text-muted">
-              {CHANNEL_LABEL[conversation.channel]}
+              <ChannelBadge channel={conversation.channel} />
               {contact.phone ? ` · ${contact.phone}` : ""}
             </p>
           </div>
@@ -119,6 +120,7 @@ export default async function ConversationPage({ params }: PageProps<"/bandeja/[
                     serverNow: new Date().getTime(),
                   }
             }
+            channel={conversation.channel}
             templates={conversation.channel === "whatsapp" && conversation.provider === "zernio"}
             contactName={contact.fullName}
           />

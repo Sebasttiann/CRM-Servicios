@@ -3,14 +3,23 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ChannelBadge, ChannelIcon } from "@/components/channel-icon";
 import { cx } from "@/components/ui";
+import type { Channel } from "@/db/schema";
 import { initialsOf } from "@/lib/initials";
+
+const CHANNEL_FILTERS = [
+  { value: "", label: "Todos" },
+  { value: "whatsapp", label: "WhatsApp" },
+  { value: "messenger", label: "Messenger" },
+  { value: "instagram", label: "Instagram" },
+] as const;
 
 export type InboxRow = {
   id: string;
   name: string;
   phone: string | null;
-  channel: string;
+  channel: Channel;
   preview: string;
   time: string;
   unread: number;
@@ -27,12 +36,14 @@ export function InboxList({ rows, stages }: { rows: InboxRow[]; stages: { id: st
   const [query, setQuery] = useState("");
   const [onlyUnread, setOnlyUnread] = useState(false);
   const [stage, setStage] = useState("");
+  const [channel, setChannel] = useState<Channel | "">("");
 
   const q = query.trim().toLowerCase();
   const visible = rows.filter(
     (r) =>
       (!onlyUnread || r.unread > 0) &&
       (!stage || r.stageId === stage) &&
+      (!channel || r.channel === channel) &&
       (!q || r.name.toLowerCase().includes(q) || (r.phone ?? "").includes(q)),
   );
   const unreadTotal = rows.reduce((n, r) => n + (r.unread > 0 ? 1 : 0), 0);
@@ -57,6 +68,24 @@ export function InboxList({ rows, stages }: { rows: InboxRow[]; stages: { id: st
           aria-label="Buscar conversación"
           className="w-full rounded-xl border border-line bg-surface-2 px-3.5 py-2 text-sm outline-none transition placeholder:text-muted/70 focus:border-brand focus:ring-4 focus:ring-brand/15"
         />
+        <div role="group" aria-label="Filtrar por canal" className="flex gap-1.5">
+          {CHANNEL_FILTERS.map((f) => (
+            <button
+              key={f.value}
+              type="button"
+              onClick={() => setChannel(f.value)}
+              aria-pressed={channel === f.value}
+              title={f.label}
+              className={cx(
+                "press flex min-w-0 flex-1 flex-col items-center justify-end gap-1 rounded-lg border px-0.5 py-1.5 text-[11px]",
+                channel === f.value ? "border-brand bg-brand/10 font-semibold" : "border-line bg-surface hover:bg-surface-2",
+              )}
+            >
+              {f.value ? <ChannelIcon channel={f.value} /> : null}
+              <span className="max-w-full truncate">{f.label}</span>
+            </button>
+          ))}
+        </div>
         <div className="flex items-center gap-2 text-sm">
           <button
             type="button"
@@ -121,7 +150,9 @@ export function InboxList({ rows, stages }: { rows: InboxRow[]; stages: { id: st
                     ) : null}
                   </span>
                   <span className="mt-1.5 flex flex-wrap gap-1.5">
-                    <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] text-muted ring-1 ring-line ring-inset">{r.channel}</span>
+                    <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] text-muted ring-1 ring-line ring-inset">
+                      <ChannelBadge channel={r.channel} />
+                    </span>
                     {r.stageName ? <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] text-muted ring-1 ring-line ring-inset">{r.stageName}</span> : null}
                     {r.paused ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] text-amber-800 dark:bg-amber-950 dark:text-amber-200">IA pausada</span> : null}
                   </span>

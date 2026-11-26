@@ -144,7 +144,7 @@ export async function runSystemChecks(): Promise<Check[]> {
       !wa
         ? { id: "whatsapp", label: "WhatsApp (Zernio)", level: "warn", detail: "Sin conectar. Puedes usar el Simulador mientras tanto.", fix: "Conéctalo en Ajustes → WhatsApp cuando quieras atender mensajes reales." }
         : wa.status === "active"
-          ? { id: "whatsapp", label: "WhatsApp (Zernio)", level: "ok", detail: `Conectado (cuenta ${wa.accountId}).` }
+          ? { id: "whatsapp", label: "WhatsApp (Zernio)", level: "ok", detail: `Conectado: ${["WhatsApp", wa.settings.instagramAccountId && "Instagram", wa.settings.messengerAccountId && "Messenger"].filter(Boolean).join(", ")}.${wa.lastError ? ` ${wa.lastError}` : ""}` }
           : { id: "whatsapp", label: "WhatsApp (Zernio)", level: "error", detail: wa.lastError ?? "La conexión no se pudo verificar.", fix: "Revisa la clave y el Account ID en Ajustes → WhatsApp." },
     );
     const [b] = await db.select({ lastTickAt: schema.businessSettings.lastTickAt }).from(schema.businessSettings).limit(1);

@@ -24,7 +24,9 @@ function Icon({ children }: { children: React.ReactNode }) {
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
-export function ReplyForm({ conversationId, locked = false, hint }: { conversationId: string; locked?: boolean; hint?: string }) {
+type Props = { conversationId: string; locked?: boolean; lockedHint?: string; voice?: boolean; hint?: string };
+
+export function ReplyForm({ conversationId, locked = false, lockedHint, voice = true, hint }: Props) {
   const [state, action, pending] = useActionState(replyAction, {});
   const [text, setText] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -195,7 +197,7 @@ export function ReplyForm({ conversationId, locked = false, hint }: { conversati
             disabled={locked}
             onChange={(e) => setText(e.target.value)}
             aria-label="Escribe una respuesta"
-            placeholder={locked ? "Usa una plantilla aprobada" : "Mensaje…"}
+            placeholder={locked ? lockedHint : "Mensaje…"}
             className="max-h-32 min-h-10 w-full min-w-0 resize-none rounded-2xl border border-line bg-surface px-4 py-2.5 text-sm outline-none transition placeholder:text-muted/70 focus:border-brand focus:ring-4 focus:ring-brand/15 disabled:cursor-not-allowed disabled:bg-surface-2"
             onKeyDown={(e) => {
               // Enter envía; Mayús+Enter hace salto de línea.
@@ -205,10 +207,10 @@ export function ReplyForm({ conversationId, locked = false, hint }: { conversati
               }
             }}
           />
-          {canSend || pending ? (
+          {canSend || pending || !voice ? (
             <button
               type="submit"
-              disabled={pending}
+              disabled={pending || !canSend}
               aria-label={pending ? "Enviando…" : "Enviar"}
               className="press grid size-10 shrink-0 place-items-center rounded-full bg-brand text-brand-fg shadow-soft hover:brightness-105 disabled:opacity-60"
             >

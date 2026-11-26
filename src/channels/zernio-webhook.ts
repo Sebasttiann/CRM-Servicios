@@ -82,7 +82,13 @@ export async function handleZernioWebhook(
 
   try {
     const account = p.account?.accountId ?? p.account?.id;
-    if (conn?.accountId && account && account !== conn.accountId) {
+    const accounts: [Channel, string | undefined | null][] = [
+      ["whatsapp", conn?.accountId],
+      ["instagram", conn?.settings.instagramAccountId],
+      ["messenger", conn?.settings.messengerAccountId],
+    ];
+    const accountChannel = account ? accounts.find(([, id]) => id === account)?.[0] : undefined;
+    if (conn?.accountId && account && !accountChannel) {
       await done("Evento de otra cuenta de Zernio: ignorado");
       return { status: 200, body: { received: true, ignored: "other_account" } };
     }
@@ -94,7 +100,7 @@ export async function handleZernioWebhook(
       const text = p.message?.text?.trim() || placeholderFor(attachments);
       const result = await receiveInbound(db, {
         provider: "zernio",
-        channel: CHANNEL[platform] ?? "whatsapp",
+        channel: accountChannel ?? CHANNEL[platform] ?? "whatsapp",
         externalConversationId: convId,
         externalMessageId: p.message?.id ?? p.id,
         body: text,

@@ -3,7 +3,8 @@
  * Simulador · Zernio (WhatsApp, Instagram, Messenger). Meta directo queda para la versión de pago.
  */
 import type { Db } from "@/db/client";
-import type { ConversationProvider, MESSAGE_STATUSES } from "@/db/schema";
+import type { Channel, ConversationProvider, MESSAGE_STATUSES } from "@/db/schema";
+import { CHANNEL_LABEL } from "./labels";
 import type { Attachment, OutgoingFile } from "./media";
 import type { TemplateInfo } from "./templates";
 
@@ -56,17 +57,18 @@ export function canSendFreeText(provider: ConversationProvider, lastInboundAt: D
   return now.getTime() - lastInboundAt.getTime() < WINDOW_MS;
 }
 
-export async function getAdapter(db: Db, provider: ConversationProvider): Promise<ChannelAdapter> {
+export async function getAdapter(db: Db, provider: ConversationProvider, channel: Channel = "whatsapp"): Promise<ChannelAdapter> {
   if (provider === "simulator") return simulator;
   if (provider === "zernio") {
     // Import diferido: evita dependencias circulares y no carga Zernio si no se usa.
-    const { getZernioConnection } = await import("./connection");
+    const { accountForChannel, getZernioConnection } = await import("./connection");
     const { createZernioAdapter } = await import("./zernio");
     const conn = await getZernioConnection(db);
-    if (!conn || conn.status !== "active" || !conn.apiKey || !conn.accountId) {
-      throw new ChannelError("WhatsApp no está conectado. Conéctalo en Ajustes → WhatsApp.");
+    const accountId = conn ? accountForChannel(conn, channel) : null;
+    if (!conn || conn.status !== "active" || !conn.apiKey || !accountId) {
+      throw new ChannelError(`${CHANNEL_LABEL[channel]} no está conectado. Conéctalo en Ajustes → WhatsApp.`);
     }
-    return createZernioAdapter({ apiKey: conn.apiKey, accountId: conn.accountId });
+    return createZernioAdapter({ apiKey: conn.apiKey, accountId });
   }
   throw new ChannelError("Este canal no está disponible en la versión light.");
 }

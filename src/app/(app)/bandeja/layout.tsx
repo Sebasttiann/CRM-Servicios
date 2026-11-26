@@ -3,7 +3,6 @@ import { asc } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { pipelineStages } from "@/db/schema";
 import { AutoRefresh } from "@/components/auto-refresh";
-import { CHANNEL_LABEL } from "@/channels/labels";
 import { listConversations } from "@/crm/inbox";
 import { formatListTime } from "@/lib/format";
 import { getNicheContext } from "@/lib/niche-context";
@@ -27,7 +26,7 @@ export default async function InboxLayout({ children }: LayoutProps<"/bandeja">)
     id: c.id,
     name: c.contactName ?? c.contactPhone ?? "Sin nombre",
     phone: c.contactPhone,
-    channel: CHANNEL_LABEL[c.channel],
+    channel: c.channel,
     preview: c.last ? `${c.last.direction === "out" ? "Tú: " : ""}${c.last.body ?? ""}` : "Sin mensajes",
     time: c.lastMessageAt ? formatListTime(c.lastMessageAt, business.timezone, now) : "",
     unread: c.unreadCount,

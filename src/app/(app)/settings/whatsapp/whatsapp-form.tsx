@@ -6,7 +6,7 @@ import { SectionTitle } from "@/components/ui";
 import { saveWhatsappAction } from "./actions";
 
 type Props = {
-  values: { accountId: string; displayName: string; templateName: string; templateLanguage: string };
+  values: { accountId: string; instagramAccountId: string; messengerAccountId: string; displayName: string; templateName: string; templateLanguage: string };
   keyStatus: string;
   hasSecret: boolean;
 };
@@ -28,6 +28,20 @@ export function WhatsappForm({ values, keyStatus, hasSecret }: Props) {
           </Field>
           <Field label="Nombre para mostrar (opcional)">
             <TextInput name="displayName" defaultValue={values.displayName} maxLength={80} placeholder="WhatsApp de la clínica" />
+          </Field>
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        <SectionTitle description="Opcional. Conecta primero la cuenta en zernio.com → Connections y pega aquí su Account ID. Usan la misma clave y el mismo webhook.">
+          Instagram y Messenger
+        </SectionTitle>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Account ID de Instagram">
+            <TextInput name="instagramAccountId" defaultValue={values.instagramAccountId} maxLength={200} />
+          </Field>
+          <Field label="Account ID de Facebook (Messenger)">
+            <TextInput name="messengerAccountId" defaultValue={values.messengerAccountId} maxLength={200} />
           </Field>
         </div>
       </section>

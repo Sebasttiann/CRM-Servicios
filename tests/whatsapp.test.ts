@@ -326,6 +326,49 @@ describe("plantillas desde la bandeja", () => {
   });
 });
 
+describe("Instagram y Messenger", () => {
+  const from = (platform: string, accountId: string, id: string) => ({
+    id,
+    event: "message.received",
+    account: { accountId, platform },
+    conversation: { id: "conv-" + platform, participantName: "ana.ig" },
+    message: { id: "m-" + id, text: "Hola", sender: { id: "17841400000000001" } },
+  });
+  const multi = () => connect({ instagramAccountId: "acc-ig", messengerAccountId: "acc-fb" });
+
+  it("cada cuenta entra con su canal, sin teléfono y sin crear un contacto por mensaje", async () => {
+    await multi();
+    await event(from("instagram", "acc-ig", "i1"));
+    await event(from("instagram", "acc-ig", "i2"));
+    await event(from("facebook", "acc-fb", "f1"));
+    const convs = await db.select().from(conversations);
+    expect(convs.map((c) => c.channel).sort()).toEqual(["instagram", "messenger"]);
+    const people = await db.select().from(contacts);
+    expect(people).toHaveLength(2);
+    expect(people.every((p) => p.phone === null && p.fullName === "ana.ig")).toBe(true);
+  });
+
+  it("ignora Instagram si esa cuenta no está configurada", async () => {
+    await connect();
+    const r = await event(from("instagram", "acc-ig", "i1"));
+    expect(r.body).toMatchObject({ ignored: "other_account" });
+  });
+
+  it("responde por la cuenta del canal de la conversación", async () => {
+    await multi();
+    const r = await event(from("instagram", "acc-ig", "i1"));
+    const calls = stubFetch(okSend);
+    await sendAgentMessage(db, r.replyTo!, "¡Hola!");
+    expect(calls[0].body).toMatchObject({ accountId: "acc-ig", message: "¡Hola!" });
+  });
+
+  it("con la ventana cerrada no ofrece plantillas fuera de WhatsApp", async () => {
+    await multi();
+    const r = await event(from("facebook", "acc-fb", "f1"));
+    await expect(listConversationTemplates(db, r.replyTo!)).rejects.toThrow(/WhatsApp/);
+  });
+});
+
 describe("adaptador de Zernio", () => {
   it("envía texto con la cuenta, la clave y una clave de idempotencia", async () => {
     const calls = stubFetch(okSend);

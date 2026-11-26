@@ -3,6 +3,7 @@
 /** Zona de respuesta: aviso de la ventana de 24 h, plantillas y cuadro de escritura. */
 import { useEffect, useState } from "react";
 import { cx } from "@/components/ui";
+import type { Channel } from "@/db/schema";
 import { ReplyForm } from "./reply-form";
 import { TemplatePicker } from "./template-picker";
 
@@ -24,11 +25,12 @@ type Props = {
   blockedReason?: string;
   /** Ausente en el Simulador, que no tiene ventana. */
   window24h?: { lastInboundAt: number | null; serverNow: number };
+  channel: Channel;
   templates: boolean;
   contactName: string | null;
 };
 
-export function ReplyBox({ conversationId, blockedReason, window24h, templates, contactName }: Props) {
+export function ReplyBox({ conversationId, blockedReason, window24h, channel, templates, contactName }: Props) {
   const [elapsed, setElapsed] = useState({ since: window24h?.serverNow, ms: 0 });
   const [picking, setPicking] = useState(false);
   const serverNow = window24h?.serverNow;
@@ -55,12 +57,12 @@ export function ReplyBox({ conversationId, blockedReason, window24h, templates, 
         >
           {closed ? (
             <>
-              <p className="font-semibold">🕘 Ventana cerrada · usa una plantilla aprobada</p>
+              <p className="font-semibold">🕘 Ventana cerrada{templates ? " · usa una plantilla aprobada" : ""}</p>
               <p>
                 {window24h.lastInboundAt
                   ? "Pasaron más de 24 horas desde el último mensaje del cliente."
                   : "El cliente todavía no ha escrito."}{" "}
-                WhatsApp solo permite plantillas aprobadas hasta que vuelva a escribir.
+                {templates ? "WhatsApp solo permite plantillas aprobadas hasta que vuelva a escribir." : "Podrás responder cuando vuelva a escribir."}
               </p>
             </>
           ) : (
@@ -85,7 +87,13 @@ export function ReplyBox({ conversationId, blockedReason, window24h, templates, 
         </>
       ) : null}
 
-      <ReplyForm conversationId={conversationId} locked={closed} />
+      {/* Las notas de voz grabadas aquí solo las convierte Zernio para WhatsApp. */}
+      <ReplyForm
+        conversationId={conversationId}
+        locked={closed}
+        lockedHint={templates ? "Usa una plantilla aprobada" : "Ventana cerrada"}
+        voice={channel === "whatsapp" || channel === "simulator"}
+      />
     </div>
   );
 }

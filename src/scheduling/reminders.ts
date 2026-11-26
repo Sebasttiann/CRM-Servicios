@@ -73,12 +73,14 @@ export async function sendDueReminders(db: Db, now = new Date()): Promise<Remind
     const when = describeWhen(a.startsAt, tz);
     const text = `Hola${first ? ` ${first}` : ""}, te recordamos tu ${words.appointment.toLowerCase()} de ${a.service} el ${when}. Si no puedes asistir, respóndenos este mensaje.`;
 
-    const [conv] = await db
+    const convs = await db
       .select()
       .from(conversations)
       .where(eq(conversations.contactId, a.contactId))
-      .orderBy(desc(conversations.lastMessageAt))
-      .limit(1);
+      .orderBy(desc(conversations.lastMessageAt));
+    // Donde se pueda escribir libremente; si no, WhatsApp, que es el único con plantillas.
+    const conv =
+      convs.find((c) => canSendFreeText(c.provider, c.lastInboundAt, now)) ?? convs.find((c) => c.channel === "whatsapp") ?? convs[0];
     if (!conv) {
       await logActivity(db, { contactId: a.contactId, kind: "system", body: `Recordatorio (${kind}) no enviado: no hay conversación con este contacto.` });
       summary.skipped++;
@@ -86,14 +88,14 @@ export async function sendDueReminders(db: Db, now = new Date()): Promise<Remind
     }
 
     try {
-      const adapter = await getAdapter(db, conv.provider);
+      const adapter = await getAdapter(db, conv.provider, conv.channel);
       let body = text;
       let sent;
       if (canSendFreeText(conv.provider, conv.lastInboundAt, now)) {
         sent = await adapter.sendText({ externalConversationId: conv.externalId, to: null, text });
       } else {
         const template = (await getZernioConnection(db))?.settings.reminderTemplate;
-        if (!template || !adapter.sendTemplate) {
+        if (conv.channel !== "whatsapp" || !template || !adapter.sendTemplate) {
           await logActivity(db, {
             contactId: a.contactId,
             kind: "system",

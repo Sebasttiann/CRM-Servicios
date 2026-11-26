@@ -61,6 +61,18 @@ export async function receiveInbound(db: Db, input: InboundInput) {
     // 1. Contacto: por id, por teléfono o nuevo.
     let contactId = input.contact.id;
     if (!contactId) {
+      const [known] = await tx
+        .select({ contactId: conversations.contactId })
+        .from(conversations)
+        .where(and(eq(conversations.provider, input.provider), eq(conversations.externalId, input.externalConversationId)));
+      // Sin teléfono no hay otra forma de reconocer a la persona: evita crear un contacto por mensaje.
+      if (known && !normalizePhone(input.contact.phone)) {
+        contactId = known.contactId;
+        const name = input.contact.name?.trim();
+        if (name) await tx.update(contacts).set({ fullName: sql`coalesce(${contacts.fullName}, ${name})` }).where(eq(contacts.id, contactId));
+      }
+    }
+    if (!contactId) {
       const phone = normalizePhone(input.contact.phone);
       const name = input.contact.name?.trim() || null;
       const stageId = await firstStageId(tx as unknown as Db);
@@ -183,9 +195,13 @@ export async function sendStaffReply(db: Db, input: { conversationId: string; st
   if (!conversation) throw new MessagingError("La conversación no existe.");
   const [contact] = await db.select({ phone: contacts.phone }).from(contacts).where(eq(contacts.id, conversation.contactId));
 
-  const adapter = await getAdapter(db, conversation.provider);
+  const adapter = await getAdapter(db, conversation.provider, conversation.channel);
   if (!canSendFreeText(conversation.provider, conversation.lastInboundAt)) {
-    throw new MessagingError("Pasaron más de 24 h desde el último mensaje del cliente: WhatsApp solo permite plantillas aprobadas (envíala desde Zernio).");
+    throw new MessagingError(
+      conversation.channel === "whatsapp"
+        ? "Pasaron más de 24 h desde el último mensaje del cliente: WhatsApp solo permite plantillas aprobadas."
+        : "Pasaron más de 24 h desde el último mensaje del cliente: solo podrás responder cuando vuelva a escribir.",
+    );
   }
   const target = { externalConversationId: conversation.externalId, to: contact?.phone ?? null };
   const sent = file ? await adapter.sendMedia({ ...target, file, text: text || undefined }) : await adapter.sendText({ ...target, text });
@@ -216,7 +232,7 @@ export async function sendStaffReply(db: Db, input: { conversationId: string; st
 export async function listConversationTemplates(db: Db, conversationId: string) {
   const [conversation] = await db.select().from(conversations).where(eq(conversations.id, conversationId));
   if (!conversation) throw new MessagingError("La conversación no existe.");
-  const adapter = await getAdapter(db, conversation.provider);
+  const adapter = await getAdapter(db, conversation.provider, conversation.channel);
   if (conversation.channel !== "whatsapp" || !adapter.listTemplates) {
     throw new MessagingError("Las plantillas solo existen en conversaciones de WhatsApp.");
   }

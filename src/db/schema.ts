@@ -92,7 +92,10 @@ export type MessageSender = (typeof MESSAGE_SENDERS)[number];
 export type JobStatus = (typeof JOB_STATUSES)[number];
 
 export type ConnectionSettings = {
+  /** Cuenta de WhatsApp. */
   accountId?: string;
+  instagramAccountId?: string;
+  messengerAccountId?: string;
   /** Plantilla aprobada para recordatorios fuera de la ventana de 24 h. Variables: {{1}} nombre, {{2}} cita. */
   reminderTemplate?: { name: string; language: string };
 };

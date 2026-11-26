@@ -9,7 +9,7 @@ const TABS = [
   { href: "/settings/horario", label: "Horario y bloqueos" },
   { href: "/settings/servicios", label: "Servicios" },
   { href: "/settings/agente", label: "Agente IA" },
-  { href: "/settings/whatsapp", label: "WhatsApp" },
+  { href: "/settings/whatsapp", label: "WhatsApp y redes" },
 ] as const;
 
 export function SettingsTabs() {

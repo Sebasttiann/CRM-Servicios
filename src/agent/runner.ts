@@ -182,7 +182,7 @@ export async function sendAgentMessage(db: Db, conversationId: string, text: str
   let externalId: string | null = null;
   let error: string | null = null;
   try {
-    const sent = await (await getAdapter(db, conv.provider)).sendText({ externalConversationId: conv.externalId, to: contact?.phone ?? null, text });
+    const sent = await (await getAdapter(db, conv.provider, conv.channel)).sendText({ externalConversationId: conv.externalId, to: contact?.phone ?? null, text });
     status = sent.status;
     externalId = sent.externalId ?? null;
   } catch (err) {
