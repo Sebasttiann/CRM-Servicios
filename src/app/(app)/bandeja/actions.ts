@@ -7,8 +7,18 @@ import { z } from "zod";
 import { getDb } from "@/db/client";
 import { AGENT_STATES, conversations } from "@/db/schema";
 import { ChannelError } from "@/channels";
+import { baseMime, MAX_UPLOAD_BYTES } from "@/channels/media";
 import { ContactError, createContact } from "@/crm/contacts";
-import { markRead, MessagingError, receiveInbound, sendStaffReply, simulatorConversationId } from "@/crm/messaging";
+import {
+  listConversationTemplates,
+  markRead,
+  MessagingError,
+  receiveInbound,
+  sendStaffReply,
+  sendStaffTemplate,
+  simulatorConversationId,
+} from "@/crm/messaging";
+import type { TemplateInfo } from "@/channels/templates";
 import type { FormState } from "@/lib/form-state";
 import { requireStaff } from "@/lib/session";
 import { scheduleAgentReply } from "@/agent/schedule";
@@ -19,8 +29,52 @@ export async function replyAction(_prev: FormState, formData: FormData): Promise
   const me = await requireStaff();
   const parsed = replySchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: "Mensaje no válido." };
+  const upload = formData.get("file");
+  if (upload instanceof File && upload.size > MAX_UPLOAD_BYTES) return { error: "El archivo supera el máximo de 4 MB." };
   try {
-    await sendStaffReply(getDb(), { conversationId: parsed.data.conversationId, staffId: me.staffId, body: parsed.data.body });
+    const file =
+      upload instanceof File
+        ? {
+            name: upload.name.slice(0, 200),
+            mimeType: baseMime(upload.type),
+            data: new Uint8Array(await upload.arrayBuffer()),
+            voiceNote: formData.get("voiceNote") === "1",
+          }
+        : undefined;
+    await sendStaffReply(getDb(), { conversationId: parsed.data.conversationId, staffId: me.staffId, body: parsed.data.body, file });
+  } catch (err) {
+    if (err instanceof MessagingError || err instanceof ChannelError) return { error: err.message };
+    throw err;
+  }
+  revalidatePath("/bandeja", "layout");
+  return { ok: true };
+}
+
+/** Plantillas aprobadas, pedidas solo cuando alguien abre el selector. */
+export async function listTemplatesAction(conversationId: string): Promise<{ templates?: TemplateInfo[]; error?: string }> {
+  await requireStaff();
+  if (!z.uuid().safeParse(conversationId).success) return { error: "Conversación no válida." };
+  try {
+    return { templates: (await listConversationTemplates(getDb(), conversationId)).templates };
+  } catch (err) {
+    if (err instanceof MessagingError || err instanceof ChannelError) return { error: err.message };
+    throw err;
+  }
+}
+
+const templateSchema = z.object({
+  conversationId: z.uuid(),
+  name: z.string().min(1).max(512),
+  language: z.string().min(1).max(20),
+  values: z.record(z.string().max(60), z.string().max(500)),
+});
+
+export async function sendTemplateAction(input: z.input<typeof templateSchema>): Promise<FormState> {
+  const me = await requireStaff();
+  const parsed = templateSchema.safeParse(input);
+  if (!parsed.success) return { error: "Datos de la plantilla no válidos." };
+  try {
+    await sendStaffTemplate(getDb(), { ...parsed.data, staffId: me.staffId });
   } catch (err) {
     if (err instanceof MessagingError || err instanceof ChannelError) return { error: err.message };
     throw err;

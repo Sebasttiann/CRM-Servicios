@@ -11,6 +11,8 @@ import { getNicheContext } from "@/lib/niche-context";
 import { formatDayLabel, formatTime } from "@/lib/format";
 import { ACTIVE_STATUSES } from "@/scheduling/availability";
 import { localDateOf } from "@/scheduling/time";
+import { transcribePendingAudios } from "./audio";
+import { isPlaceholder, type MessageMedia } from "@/channels/media";
 import { createLlmClient, LlmError, type ChatMessage, type LlmClient } from "./llm";
 import { getAgentSettings, resolveLlmCredentials, spentTodayCents, type AgentSettings } from "./settings";
 import { describeWhen, runTool, TOOL_DEFINITIONS, type ToolContext } from "./tools";
@@ -122,6 +124,7 @@ ${settings.disclaimers.length ? `\n## Límites\n${settings.disclaimers.map((d) =
 - Solo hablas de esta persona; no tienes acceso a datos de otros ${words.contacts.toLowerCase()}.
 - Si no sabes algo (precios, políticas), usa buscar_conocimiento; si no está, dilo y ofrece que una persona responda. No inventes.
 - Urgencias, quejas, temas fuera de tu alcance o si piden hablar con una persona: derivar_a_humano.
+- Las notas de voz te llegan transcritas: contéstalas con normalidad. La transcripción puede tener errores; confirma nombres, fechas y horas si no están claros. Lo que no puedas ver o escuchar, dilo.
 - Responde en español, en mensajes cortos de chat (máximo 3–4 líneas), sin markdown.
 - Guarda con actualizar_contacto los datos que la persona te dé.
 
@@ -141,7 +144,7 @@ ${settings.greeting ? `Si es el primer mensaje de la conversación, saluda así:
 
 async function loadHistory(db: Db, conversationId: string): Promise<ChatMessage[]> {
   const rows = await db
-    .select({ direction: messages.direction, sender: messages.sender, body: messages.body })
+    .select({ direction: messages.direction, sender: messages.sender, body: messages.body, media: messages.media })
     .from(messages)
     .where(eq(messages.conversationId, conversationId))
     .orderBy(desc(messages.createdAt))
@@ -151,9 +154,23 @@ async function loadHistory(db: Db, conversationId: string): Promise<ChatMessage[
     .filter((m) => m.body && m.sender !== "system")
     .map((m) =>
       m.direction === "in"
-        ? { role: "user" as const, content: m.body! }
+        ? { role: "user" as const, content: describeInbound(m.body!, m.media) }
         : { role: "assistant" as const, content: m.sender === "staff" ? `(Escrito por una persona del equipo) ${m.body}` : m.body! },
     );
+}
+
+/** El modelo solo lee texto: los adjuntos se le describen. */
+function describeInbound(body: string, media: MessageMedia | null): string {
+  const kind = media?.attachments[0]?.kind;
+  if (!kind) return body;
+  const caption = isPlaceholder(body) ? "" : ` Escribió además: ${body}`;
+  if (kind === "audio") {
+    return media!.transcript
+      ? `(Nota de voz, transcrita) ${media!.transcript}`
+      : "(Mandó una nota de voz que no se pudo escuchar. Pídele que lo escriba.)";
+  }
+  const what = { image: "una imagen", video: "un video", file: "un archivo" }[kind];
+  return `(Mandó ${what} que no puedes ver.)${caption}`;
 }
 
 /** Envía un mensaje del agente por el canal de la conversación y lo guarda. */
@@ -228,6 +245,9 @@ export async function runAgentTurn(
   let finalText: string | null = null;
 
   try {
+    const audios = await transcribePendingAudios(db, conv.id, llm);
+    costCents += audios.costCents;
+    for (const error of audios.errors) log.push({ tool: "(transcripción)", args: "", result: error.slice(0, 200) });
     const chat: ChatMessage[] = [{ role: "system", content: await buildSystemPrompt(db, ctx, cfg) }, ...(await loadHistory(db, conv.id))];
     for (let round = 0; round < cfg.maxToolRounds && !ctx.state.handoff; round++) {
       const res = await llm.complete({ model: cfg.model, messages: chat, tools: TOOL_DEFINITIONS });

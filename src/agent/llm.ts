@@ -24,8 +24,12 @@ export type Completion = {
   costCents: number;
 };
 
+export type Transcription = { text: string; costCents: number };
+
 export interface LlmClient {
   complete(input: { model: string; messages: ChatMessage[]; tools?: ToolDefinition[] }): Promise<Completion>;
+  /** Pasa un audio a texto. */
+  transcribe?(input: { audio: Blob; filename: string }): Promise<Transcription>;
 }
 
 export class LlmError extends Error {
@@ -49,8 +53,37 @@ function explain(status: number, body: string): string {
 }
 
 export function createLlmClient({ apiKey, baseUrl }: { apiKey: string; baseUrl?: string | null }): LlmClient {
-  const url = `${(baseUrl || DEFAULT_LLM_BASE_URL).replace(/\/$/, "")}/chat/completions`;
+  const root = (baseUrl || DEFAULT_LLM_BASE_URL).replace(/\/$/, "");
+  const url = `${root}/chat/completions`;
+  const transcriptionModel =
+    process.env.TRANSCRIPTION_MODEL?.trim() || (root.includes("openrouter.ai") ? "openai/whisper-large-v3" : "whisper-1");
   return {
+    async transcribe({ audio, filename }) {
+      const form = new FormData();
+      form.set("model", transcriptionModel);
+      form.set("file", audio, filename);
+      let res: Response;
+      try {
+        res = await fetch(`${root}/audio/transcriptions`, {
+          method: "POST",
+          signal: AbortSignal.timeout(60_000),
+          headers: { authorization: `Bearer ${apiKey}`, "x-title": "CRM Light" },
+          body: form,
+        });
+      } catch {
+        throw new LlmError("No se pudo conectar con el proveedor de IA para transcribir el audio.");
+      }
+      const body = await res.text();
+      if (!res.ok) throw new LlmError(explain(res.status, body), res.status);
+      let data: { text?: unknown; usage?: { cost?: number } };
+      try {
+        data = JSON.parse(body);
+      } catch {
+        throw new LlmError("Respuesta no válida al transcribir el audio.");
+      }
+      if (typeof data.text !== "string") throw new LlmError("La transcripción llegó vacía.");
+      return { text: data.text.trim(), costCents: typeof data.usage?.cost === "number" ? data.usage.cost * 100 : 0 };
+    },
     async complete({ model, messages, tools }) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 60_000);

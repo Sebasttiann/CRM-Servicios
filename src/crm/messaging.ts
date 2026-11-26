@@ -16,6 +16,16 @@ import {
   type ConversationProvider,
 } from "@/db/schema";
 import { canSendFreeText, getAdapter } from "@/channels";
+import { fillTemplate } from "@/channels/templates";
+import {
+  kindOfMime,
+  MAX_UPLOAD_BYTES,
+  placeholderFor,
+  UPLOAD_TYPES,
+  type Attachment,
+  type MessageMedia,
+  type OutgoingFile,
+} from "@/channels/media";
 import { normalizePhone } from "@/lib/phone";
 import { firstStageId } from "./contacts";
 
@@ -27,6 +37,7 @@ export type InboundInput = {
   /** Id del mensaje en el proveedor: es lo que evita duplicados. */
   externalMessageId: string;
   body: string;
+  media?: MessageMedia;
   contact: { id?: string; phone?: string | null; name?: string | null };
   receivedAt?: Date;
 };
@@ -96,6 +107,7 @@ export async function receiveInbound(db: Db, input: InboundInput) {
         direction: "in",
         sender: "contact",
         body,
+        media: input.media,
         externalId: input.externalMessageId,
         status: "delivered",
         createdAt: at,
@@ -139,16 +151,32 @@ export async function saveOutbound(db: Db, values: typeof messages.$inferInsert)
     .values(values)
     .onConflictDoUpdate({
       target: [messages.conversationId, messages.externalId],
-      set: { sender: values.sender, senderStaffId: values.senderStaffId ?? null, body: values.body },
+      set: {
+        sender: values.sender,
+        senderStaffId: values.senderStaffId ?? null,
+        body: values.body,
+        // Si el aviso ya trajo la URL del adjunto y el envío no, se conserva.
+        ...(values.media?.attachments.some((a) => a.url) ? { media: values.media } : {}),
+      },
     })
     .returning();
   return message;
 }
 
 /** Respuesta escrita por una persona del equipo desde la bandeja. */
-export async function sendStaffReply(db: Db, input: { conversationId: string; staffId: string; body: string }) {
-  const body = input.body.trim();
-  if (!body) throw new MessagingError("Escribe un mensaje.");
+export async function sendStaffReply(db: Db, input: { conversationId: string; staffId: string; body: string; file?: OutgoingFile }) {
+  const text = input.body.trim();
+  const file = input.file;
+  if (!text && !file) throw new MessagingError("Escribe un mensaje o adjunta un archivo.");
+  if (file) {
+    if (!file.data.byteLength) throw new MessagingError("El archivo está vacío.");
+    if (file.data.byteLength > MAX_UPLOAD_BYTES) throw new MessagingError("El archivo supera el máximo de 4 MB.");
+    if (!UPLOAD_TYPES.includes(file.mimeType)) throw new MessagingError("Ese tipo de archivo no se puede enviar. Usa imagen, PDF, Word, Excel, texto, audio o video MP4.");
+  }
+  // WhatsApp no admite texto junto a un audio.
+  if (file && text && kindOfMime(file.mimeType) === "audio") throw new MessagingError("Un audio no puede llevar texto: envíalos por separado.");
+  const attachment: Attachment | undefined = file ? { kind: kindOfMime(file.mimeType), mimeType: file.mimeType, name: file.name } : undefined;
+  const body = text || placeholderFor(attachment ? [attachment] : []);
   if (body.length > 4000) throw new MessagingError("El mensaje es demasiado largo (máximo 4000 caracteres).");
 
   const [conversation] = await db.select().from(conversations).where(eq(conversations.id, input.conversationId));
@@ -159,7 +187,11 @@ export async function sendStaffReply(db: Db, input: { conversationId: string; st
   if (!canSendFreeText(conversation.provider, conversation.lastInboundAt)) {
     throw new MessagingError("Pasaron más de 24 h desde el último mensaje del cliente: WhatsApp solo permite plantillas aprobadas (envíala desde Zernio).");
   }
-  const sent = await adapter.sendText({ externalConversationId: conversation.externalId, to: contact?.phone ?? null, text: body });
+  const target = { externalConversationId: conversation.externalId, to: contact?.phone ?? null };
+  const sent = file ? await adapter.sendMedia({ ...target, file, text: text || undefined }) : await adapter.sendText({ ...target, text });
+  const media: MessageMedia | undefined = attachment
+    ? { attachments: [{ ...attachment, url: sent.attachments?.[0]?.url }] }
+    : undefined;
 
   const now = new Date();
   const message = await saveOutbound(db, {
@@ -168,6 +200,7 @@ export async function sendStaffReply(db: Db, input: { conversationId: string; st
     sender: "staff",
     senderStaffId: input.staffId,
     body,
+    media,
     externalId: sent.externalId ?? null,
     status: sent.status,
     createdAt: now,
@@ -176,6 +209,61 @@ export async function sendStaffReply(db: Db, input: { conversationId: string; st
     .update(conversations)
     .set({ lastMessageAt: now, unreadCount: 0 })
     .where(eq(conversations.id, conversation.id));
+  return message;
+}
+
+/** Plantillas aprobadas que se pueden usar en una conversación de WhatsApp. */
+export async function listConversationTemplates(db: Db, conversationId: string) {
+  const [conversation] = await db.select().from(conversations).where(eq(conversations.id, conversationId));
+  if (!conversation) throw new MessagingError("La conversación no existe.");
+  const adapter = await getAdapter(db, conversation.provider);
+  if (conversation.channel !== "whatsapp" || !adapter.listTemplates) {
+    throw new MessagingError("Las plantillas solo existen en conversaciones de WhatsApp.");
+  }
+  return { conversation, adapter, templates: await adapter.listTemplates() };
+}
+
+/**
+ * Envía una plantilla aprobada desde la bandeja (permitido con la ventana cerrada). El texto se
+ * arma con la plantilla que informa el proveedor, no con lo que mande el navegador.
+ */
+export async function sendStaffTemplate(
+  db: Db,
+  input: { conversationId: string; staffId: string; name: string; language: string; values: Record<string, string> },
+) {
+  const { conversation, adapter, templates } = await listConversationTemplates(db, input.conversationId);
+  const template = templates.find((t) => t.name === input.name && t.language === input.language);
+  if (!template) throw new MessagingError("Esa plantilla ya no está aprobada o no existe.");
+  if (template.unsupported) throw new MessagingError(`Esa plantilla no se puede enviar desde el CRM: ${template.unsupported}`);
+  const params = template.variables.map((v) => (input.values[v] ?? "").trim());
+  if (params.some((p) => !p)) throw new MessagingError("Completa todas las variables de la plantilla.");
+  // Meta rechaza saltos de línea y tabulaciones dentro de una variable.
+  if (params.some((p) => p.length > 500 || /[\n\t]/.test(p))) {
+    throw new MessagingError("Cada variable debe ir en una sola línea y tener menos de 500 caracteres.");
+  }
+
+  const sent = await adapter.sendTemplate!({
+    externalConversationId: conversation.externalId,
+    template: {
+      name: template.name,
+      language: template.language,
+      params,
+      ...(template.variables.some((v) => !/^\d+$/.test(v)) ? { paramNames: template.variables } : {}),
+    },
+  });
+  const values = Object.fromEntries(template.variables.map((v, i) => [v, params[i]]));
+  const now = new Date();
+  const message = await saveOutbound(db, {
+    conversationId: conversation.id,
+    direction: "out",
+    sender: "staff",
+    senderStaffId: input.staffId,
+    body: [template.header, fillTemplate(template.body, values), template.footer].filter(Boolean).join("\n"),
+    externalId: sent.externalId ?? null,
+    status: sent.status,
+    createdAt: now,
+  });
+  await db.update(conversations).set({ lastMessageAt: now, unreadCount: 0 }).where(eq(conversations.id, conversation.id));
   return message;
 }
 

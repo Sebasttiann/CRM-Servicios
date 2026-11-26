@@ -7,6 +7,7 @@
  * Las 4 tablas de autenticación (user, session, account, verification) siguen el formato
  * que espera better-auth (ids de texto, camelCase en el código). No renombrar columnas.
  */
+import type { MessageMedia } from "../channels/media";
 import { sql, type SQL } from "drizzle-orm";
 import {
   boolean,
@@ -461,7 +462,7 @@ export const messages = pgTable(
       onDelete: "set null",
     }),
     body: text("body"),
-    media: jsonb("media").$type<Record<string, unknown>>(),
+    media: jsonb("media").$type<MessageMedia>(),
     externalId: text("external_id"),
     status: text("status")
       .$type<(typeof MESSAGE_STATUSES)[number]>()

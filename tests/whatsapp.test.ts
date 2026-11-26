@@ -2,12 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
 import { applyNichePack } from "../src/niche/apply";
 import { bundledNiches } from "../src/niche/packs";
-import { activities, appointments, businessSettings, contacts, conversations, messages, services, webhookEvents } from "../src/db/schema";
+import { activities, appointments, businessSettings, contacts, conversations, messages, services, staff, authUser, webhookEvents } from "../src/db/schema";
 import { ChannelError } from "../src/channels";
 import { saveZernioConnection } from "../src/channels/connection";
 import { createZernioAdapter, signZernioBody, verifyZernioSignature } from "../src/channels/zernio";
 import { handleZernioWebhook } from "../src/channels/zernio-webhook";
-import { receiveInbound } from "../src/crm/messaging";
+import { listConversationTemplates, receiveInbound, sendStaffReply, sendStaffTemplate } from "../src/crm/messaging";
+import { fetchAttachment } from "../src/channels/media";
 import { sendAgentMessage } from "../src/agent/runner";
 import { findSlots, bookAppointment } from "../src/scheduling/availability";
 import { sendDueReminders } from "../src/scheduling/reminders";
@@ -182,6 +183,146 @@ describe("mensajes enviados por el CRM y sus avisos", () => {
     expect(out[0].sender).toBe("agent");
     const [conv] = await db.select().from(conversations);
     expect(conv.agentState).toBe("active");
+  });
+});
+
+describe("adjuntos", () => {
+  const AUDIO_URL = "https://zernio.com/api/v1/whatsapp/media/m1?accountId=acc-1";
+  const voiceEvent = {
+    ...received("e1"),
+    message: {
+      id: "m-audio",
+      text: null,
+      attachments: [{ type: "audio", url: AUDIO_URL, payload: { voice: true } }],
+      sender: { id: "51987654321", name: "Lucía" },
+    },
+  };
+
+  it("un audio entrante guarda su referencia", async () => {
+    await connect();
+    await event(voiceEvent);
+    const [msg] = await db.select().from(messages);
+    expect(msg.body).toBe("[Audio]");
+    expect(msg.media?.attachments).toEqual([{ kind: "audio", url: AUDIO_URL }]);
+  });
+
+  it("envía un archivo como formulario y lo guarda con la URL que devuelve Zernio", async () => {
+    await connect();
+    await event(received("e1"));
+    const [conv] = await db.select().from(conversations);
+    await db.insert(authUser).values({ id: "u1", name: "Eva", email: "eva@example.com" });
+    const [member] = await db.insert(staff).values({ authUserId: "u1", fullName: "Eva", role: "admin" }).returning();
+    let sentForm: FormData | undefined;
+    vi.stubGlobal("fetch", vi.fn(async (_url: unknown, init: RequestInit) => {
+      sentForm = init.body as FormData;
+      return Response.json({ success: true, data: { messageId: "wamid-f", attachments: [{ type: "file", url: "https://media.zernio.com/x.pdf" }] } });
+    }));
+    await sendStaffReply(db, {
+      conversationId: conv.id,
+      staffId: member.id,
+      body: "Aquí está",
+      file: { name: "precios.pdf", mimeType: "application/pdf", data: new Uint8Array([1, 2, 3]) },
+    });
+    expect(sentForm?.get("accountId")).toBe("acc-1");
+    expect(sentForm?.get("message")).toBe("Aquí está");
+    expect((sentForm?.get("attachment") as File).name).toBe("precios.pdf");
+    expect(sentForm?.has("voiceNote")).toBe(false);
+    const [msg] = await db.select().from(messages).where(eq(messages.direction, "out"));
+    expect(msg.media?.attachments).toEqual([{ kind: "file", name: "precios.pdf", mimeType: "application/pdf", url: "https://media.zernio.com/x.pdf" }]);
+  });
+
+  it("la nota de voz se marca como tal y rechaza tipos o tamaños no permitidos", async () => {
+    const calls: FormData[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (_url: unknown, init: RequestInit) => {
+      calls.push(init.body as FormData);
+      return Response.json({ success: true, data: { messageId: "w1" } });
+    }));
+    await createZernioAdapter({ apiKey: "zk", accountId: "a" }).sendMedia({
+      externalConversationId: "c",
+      file: { name: "nota.webm", mimeType: "audio/webm", data: new Uint8Array([1]), voiceNote: true },
+    });
+    expect(calls[0].get("voiceNote")).toBe("true");
+
+    const contact = await receiveInbound(db, { provider: "simulator", channel: "simulator", externalConversationId: "sim-f", externalMessageId: "f1", body: "Hola", contact: { name: "Ana" } });
+    const base = { conversationId: contact.conversation.id, staffId: crypto.randomUUID(), body: "" };
+    await expect(sendStaffReply(db, { ...base, file: { name: "a.html", mimeType: "text/html", data: new Uint8Array([1]) } })).rejects.toThrow(/tipo de archivo/);
+    await expect(sendStaffReply(db, { ...base, file: { name: "a.pdf", mimeType: "application/pdf", data: new Uint8Array(4 * 1024 * 1024 + 1) } })).rejects.toThrow(/4 MB/);
+  });
+
+  it("la clave de API solo viaja a Zernio", async () => {
+    const seen: (string | undefined)[] = [];
+    const spy = (async (_url: unknown, init: RequestInit) => {
+      seen.push((init.headers as Record<string, string>).authorization);
+      return new Response("x");
+    }) as typeof fetch;
+    await fetchAttachment(AUDIO_URL, "zk", spy);
+    await fetchAttachment("https://zernio.com.atacante.example/a", "zk", spy);
+    expect(seen).toEqual(["Bearer zk", undefined]);
+    await expect(fetchAttachment("http://zernio.com/a", "zk", spy)).rejects.toThrow();
+  });
+});
+
+describe("plantillas desde la bandeja", () => {
+  const approved = {
+    name: "seguimiento",
+    language: "es",
+    status: "APPROVED",
+    category: "UTILITY",
+    components: [
+      { type: "BODY", text: "Hola {{1}}, ¿seguimos con tu {{2}}?" },
+      { type: "FOOTER", text: "Clínica Test" },
+    ],
+  };
+  const withImage = { ...approved, name: "promo", components: [{ type: "HEADER", format: "IMAGE" }, ...approved.components] };
+  const pendingOne = { ...approved, name: "borrador", status: "PENDING" };
+
+  function stubTemplates() {
+    return stubFetch((url) =>
+      url.includes("whatsapp/templates")
+        ? { json: { success: true, templates: [approved, withImage, pendingOne] } }
+        : { json: { success: true, data: { messageId: "wamid-t" } } },
+    );
+  }
+
+  async function closedConversation() {
+    await connect();
+    await event(received("e1"));
+    await db.update(conversations).set({ lastInboundAt: new Date(Date.now() - 30 * HOUR) });
+    const [conv] = await db.select().from(conversations);
+    await db.insert(authUser).values({ id: "u2", name: "Eva", email: "eva2@example.com" });
+    const [member] = await db.insert(staff).values({ authUserId: "u2", fullName: "Eva", role: "admin" }).returning();
+    return { conversationId: conv.id, staffId: member.id };
+  }
+
+  it("solo lista las aprobadas y marca las que no se pueden enviar", async () => {
+    const { conversationId } = await closedConversation();
+    stubTemplates();
+    const { templates } = await listConversationTemplates(db, conversationId);
+    expect(templates.map((t) => [t.name, Boolean(t.unsupported)])).toEqual([["seguimiento", false], ["promo", true]]);
+    expect(templates[0].variables).toEqual(["1", "2"]);
+  });
+
+  it("con la ventana cerrada el texto libre se rechaza y la plantilla se envía y se guarda", async () => {
+    const base = await closedConversation();
+    const calls = stubTemplates();
+    await expect(sendStaffReply(db, { ...base, body: "Hola" })).rejects.toThrow(/24 h/);
+    await sendStaffTemplate(db, { ...base, name: "seguimiento", language: "es", values: { "1": "Lucía", "2": "limpieza" } });
+    expect(calls.at(-1)!.body).toMatchObject({
+      template: { elements: [{ name: "seguimiento", components: [{ parameters: [{ text: "Lucía" }, { text: "limpieza" }] }] }] },
+    });
+    const [msg] = await db.select().from(messages).where(eq(messages.direction, "out"));
+    expect(msg.body).toBe(["Hola Lucía, ¿seguimos con tu limpieza?", "Clínica Test"].join("\n"));
+    expect(msg.externalId).toBe("wamid-t");
+  });
+
+  it("no envía plantillas sin aprobar, no compatibles o incompletas", async () => {
+    const base = await closedConversation();
+    const calls = stubTemplates();
+    const send = (name: string, values: Record<string, string>) => sendStaffTemplate(db, { ...base, name, language: "es", values });
+    await expect(send("borrador", {})).rejects.toThrow(/no está aprobada/);
+    await expect(send("promo", {})).rejects.toThrow(/no se puede enviar/);
+    await expect(send("seguimiento", { "1": "Lucía" })).rejects.toThrow(/variables/);
+    expect(calls.every((c) => c.url.includes("whatsapp/templates"))).toBe(true);
   });
 });
 

@@ -8,7 +8,6 @@ import { activities, contacts, conversations, pipelineStages } from "@/db/schema
 import { ChatThread } from "@/components/chat";
 import { ButtonLink, cx } from "@/components/ui";
 import { CHANNEL_LABEL } from "@/channels/labels";
-import { canSendFreeText } from "@/channels";
 import { getZernioConnection } from "@/channels/connection";
 import { getThread } from "@/crm/inbox";
 import { agentBlockedReason, getAgentSettings } from "@/agent/settings";
@@ -20,14 +19,12 @@ import { setAgentStateAction } from "../actions";
 import { ChatScroll } from "../chat-scroll";
 import { initialsOf } from "@/lib/initials";
 import { MarkRead } from "../mark-read";
-import { ReplyForm } from "../reply-form";
+import { ReplyBox } from "../reply-box";
 import { StagePicker } from "../stage-picker";
 
 export const metadata = { title: "Conversación · CRM Light" };
 // Página de panel: depende de la sesión, bloquea en el servidor.
 export const instant = false;
-
-const WINDOW_MS = 24 * 60 * 60 * 1000;
 
 function PanelTitle({ children }: { children: React.ReactNode }) {
   return <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">{children}</h2>;
@@ -62,17 +59,7 @@ export default async function ConversationPage({ params }: PageProps<"/bandeja/[
       ? undefined
       : whatsapp?.status !== "active"
         ? "Para responder por WhatsApp desde aquí, conéctalo en Ajustes → WhatsApp."
-        : !canSendFreeText(conversation.provider, conversation.lastInboundAt)
-          ? "Pasaron más de 24 h desde el último mensaje del cliente: WhatsApp solo permite plantillas aprobadas (envíala desde Zernio)."
-          : undefined;
-
-  // Ventana de 24 h de WhatsApp (el Simulador no tiene).
-  let windowLabel: string | null = null;
-  if (conversation.provider !== "simulator") {
-    const now = new Date(); // página dinámica (connection()): se calcula en cada petición
-    const left = conversation.lastInboundAt ? conversation.lastInboundAt.getTime() + WINDOW_MS - now.getTime() : 0;
-    windowLabel = left > 0 ? `Ventana abierta · quedan ${Math.floor(left / 3600000)} h ${Math.floor((left % 3600000) / 60000)} min` : "Ventana cerrada";
-  }
+        : undefined;
 
   const name = contact.fullName ?? contact.phone ?? "Sin nombre";
   const filled = customFields.filter((f) => {
@@ -96,7 +83,6 @@ export default async function ConversationPage({ params }: PageProps<"/bandeja/[
             <p className="truncate text-xs text-muted">
               {CHANNEL_LABEL[conversation.channel]}
               {contact.phone ? ` · ${contact.phone}` : ""}
-              {windowLabel ? ` · ${windowLabel}` : ""}
             </p>
           </div>
           <ButtonLink href={`/agenda/nueva?contacto=${contact.id}`} size="sm" className="shrink-0">
@@ -120,7 +106,22 @@ export default async function ConversationPage({ params }: PageProps<"/bandeja/[
         </ChatScroll>
 
         <div className="border-t border-line bg-surface px-4 py-3">
-          <ReplyForm conversationId={id} disabledReason={replyBlocked} />
+          <ReplyBox
+            key={id}
+            conversationId={id}
+            blockedReason={replyBlocked}
+            window24h={
+              conversation.provider === "simulator"
+                ? undefined
+                : {
+                    lastInboundAt: conversation.lastInboundAt?.getTime() ?? null,
+                    // Página dinámica (connection()): la hora es la de esta petición.
+                    serverNow: new Date().getTime(),
+                  }
+            }
+            templates={conversation.channel === "whatsapp" && conversation.provider === "zernio"}
+            contactName={contact.fullName}
+          />
         </div>
       </section>
 

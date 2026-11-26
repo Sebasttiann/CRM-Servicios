@@ -51,6 +51,7 @@ export async function getThread(db: Db, conversationId: string, limit = 200) {
       direction: messages.direction,
       sender: messages.sender,
       body: messages.body,
+      media: messages.media,
       status: messages.status,
       error: messages.error,
       createdAt: messages.createdAt,

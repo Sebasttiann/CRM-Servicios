@@ -4,16 +4,28 @@
  */
 import type { Db } from "@/db/client";
 import type { ConversationProvider, MESSAGE_STATUSES } from "@/db/schema";
+import type { Attachment, OutgoingFile } from "./media";
+import type { TemplateInfo } from "./templates";
 
-export type SendResult = { externalId?: string; status: (typeof MESSAGE_STATUSES)[number] };
+export type SendResult = { externalId?: string; status: (typeof MESSAGE_STATUSES)[number]; attachments?: Attachment[] };
 
-export type TemplateMessage = { name: string; language: string; params: string[] };
+export type TemplateMessage = {
+  name: string;
+  language: string;
+  params: string[];
+  /** Solo en plantillas con variables con nombre, en el mismo orden que `params`. */
+  paramNames?: string[];
+};
 
 export interface ChannelAdapter {
   provider: ConversationProvider;
   sendText(args: { externalConversationId: string | null; to: string | null; text: string }): Promise<SendResult>;
+  /** Archivo o nota de voz, con texto opcional. */
+  sendMedia(args: { externalConversationId: string | null; to: string | null; file: OutgoingFile; text?: string }): Promise<SendResult>;
   /** Plantilla aprobada por WhatsApp (la única forma de escribir fuera de la ventana de 24 h). */
   sendTemplate?(args: { externalConversationId: string | null; template: TemplateMessage }): Promise<SendResult>;
+  /** Plantillas aprobadas de la cuenta. */
+  listTemplates?(): Promise<TemplateInfo[]>;
 }
 
 export class ChannelError extends Error {}
@@ -22,6 +34,9 @@ export class ChannelError extends Error {}
 const simulator: ChannelAdapter = {
   provider: "simulator",
   async sendText() {
+    return { status: "delivered" };
+  },
+  async sendMedia() {
     return { status: "delivered" };
   },
   async sendTemplate() {

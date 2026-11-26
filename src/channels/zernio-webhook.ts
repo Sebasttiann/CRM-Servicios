@@ -8,6 +8,7 @@ import type { Db } from "@/db/client";
 import { conversations, messages, webhookEvents, type Channel } from "@/db/schema";
 import { receiveInbound } from "@/crm/messaging";
 import { getZernioConnection } from "./connection";
+import { parseAttachments, placeholderFor } from "./media";
 import { verifyZernioSignature } from "./zernio";
 
 type Payload = {
@@ -21,6 +22,7 @@ type Payload = {
     /** Id del mensaje en WhatsApp: el que devuelve Zernio al enviar. `id` es su id interno. */
     platformMessageId?: string;
     text?: string | null;
+    attachments?: unknown;
     sentAt?: string;
     source?: string;
     sender?: { id?: string; name?: string; phone?: string; phoneNumber?: string };
@@ -88,13 +90,15 @@ export async function handleZernioWebhook(
     const platform = (p.account?.platform ?? "whatsapp").toLowerCase();
 
     if (p.event === "message.received" && convId) {
-      const text = p.message?.text?.trim() || "[Adjunto]";
+      const attachments = parseAttachments(p.message?.attachments);
+      const text = p.message?.text?.trim() || placeholderFor(attachments);
       const result = await receiveInbound(db, {
         provider: "zernio",
         channel: CHANNEL[platform] ?? "whatsapp",
         externalConversationId: convId,
         externalMessageId: p.message?.id ?? p.id,
         body: text,
+        media: attachments.length ? { attachments } : undefined,
         contact: {
           phone: phoneOf(p.message?.sender, platform),
           name: p.conversation?.participantName ?? p.message?.sender?.name ?? null,
@@ -116,19 +120,33 @@ export async function handleZernioWebhook(
         .from(conversations)
         .where(and(eq(conversations.provider, "zernio"), eq(conversations.externalId, convId)));
       if (conv) {
+        const attachments = parseAttachments(p.message.attachments);
+        const externalId = p.message.platformMessageId ?? p.message.id;
         const inserted = await db
           .insert(messages)
           .values({
             conversationId: conv.id,
             direction: "out",
             sender: "staff",
-            body: p.message.text?.trim() || "[Adjunto]",
-            externalId: p.message.platformMessageId ?? p.message.id,
+            body: p.message.text?.trim() || placeholderFor(attachments),
+            media: attachments.length ? { attachments } : undefined,
+            externalId,
             status: "sent",
             createdAt: p.message.sentAt ? new Date(p.message.sentAt) : (input.now ?? new Date()),
           })
           .onConflictDoNothing({ target: [messages.conversationId, messages.externalId] })
           .returning({ id: messages.id });
+        // El mensaje lo envió el CRM: el aviso aporta la URL con la que reproducirlo.
+        if (!inserted.length && attachments.some((a) => a.url)) {
+          const [own] = await db
+            .select({ id: messages.id, media: messages.media })
+            .from(messages)
+            .where(and(eq(messages.conversationId, conv.id), eq(messages.externalId, externalId)));
+          if (own && !own.media?.attachments.some((a) => a.url)) {
+            const merged = attachments.map((a, i) => ({ ...a, name: own.media?.attachments[i]?.name ?? a.name }));
+            await db.update(messages).set({ media: { ...own.media, attachments: merged } }).where(eq(messages.id, own.id));
+          }
+        }
         // Si una persona respondió desde la app de WhatsApp Business, el agente se pausa.
         if (inserted.length && (p.message.source ?? p.source) === "whatsapp_business_app") {
           await db
