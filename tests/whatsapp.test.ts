@@ -8,6 +8,7 @@ import { saveZernioConnection } from "../src/channels/connection";
 import { createZernioAdapter, signZernioBody, verifyZernioSignature } from "../src/channels/zernio";
 import { handleZernioWebhook } from "../src/channels/zernio-webhook";
 import { receiveInbound } from "../src/crm/messaging";
+import { sendAgentMessage } from "../src/agent/runner";
 import { findSlots, bookAppointment } from "../src/scheduling/availability";
 import { sendDueReminders } from "../src/scheduling/reminders";
 import { runTick } from "../src/scheduling/tick";
@@ -141,6 +142,46 @@ describe("webhook de Zernio", () => {
     await event({ id: "e2", event: "message.read", account: { accountId: "acc-1" }, conversation: { id: "zconv-1" }, message: { id: "zm-1" } });
     const [msg] = await db.select().from(messages).where(eq(messages.externalId, "zm-1"));
     expect(msg.status).toBe("read");
+  });
+});
+
+describe("mensajes enviados por el CRM y sus avisos", () => {
+  // Zernio manda dos ids: `id` (interno) y `platformMessageId` (el que devuelve el envío).
+  const notice = (eventId: string, name = "message.sent") => ({
+    id: eventId,
+    event: name,
+    account: { accountId: "acc-1" },
+    conversation: { id: "zconv-1" },
+    message: { id: "interno-1", platformMessageId: "wamid-1", text: "Hola, soy Sofía", source: "cloud_api" },
+  });
+
+  async function setup() {
+    await connect();
+    const r = await event(received("e1"));
+    stubFetch(() => ({ json: { success: true, data: { messageId: "wamid-1" } } }));
+    return r.replyTo!;
+  }
+  const outgoing = () => db.select().from(messages).where(eq(messages.direction, "out"));
+
+  it("el aviso de un mensaje propio no lo duplica y actualiza su estado", async () => {
+    const conversationId = await setup();
+    await sendAgentMessage(db, conversationId, "Hola, soy Sofía");
+    await event(notice("e2"));
+    await event(notice("e3", "message.delivered"));
+    const out = await outgoing();
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ sender: "agent", externalId: "wamid-1", status: "delivered" });
+  });
+
+  it("si el aviso llega antes de guardar la respuesta, queda una sola y como del agente", async () => {
+    const conversationId = await setup();
+    await event(notice("e2"));
+    await sendAgentMessage(db, conversationId, "Hola, soy Sofía");
+    const out = await outgoing();
+    expect(out).toHaveLength(1);
+    expect(out[0].sender).toBe("agent");
+    const [conv] = await db.select().from(conversations);
+    expect(conv.agentState).toBe("active");
   });
 });
 

@@ -3,6 +3,7 @@
  * herramientas validadas y envía la respuesta. Ver docs/ESPECIFICACION.md, puntos 6 y 7.
  */
 import { and, asc, count, desc, eq, gt, inArray } from "drizzle-orm";
+import { saveOutbound } from "@/crm/messaging";
 import type { Db } from "@/db/client";
 import { agentRuns, appointments, contacts, conversations, knowledgeEntries, messages, services } from "@/db/schema";
 import { canSendFreeText, getAdapter } from "@/channels";
@@ -171,7 +172,7 @@ export async function sendAgentMessage(db: Db, conversationId: string, text: str
     status = "failed";
     error = err instanceof Error ? err.message : "Error al enviar";
   }
-  await db.insert(messages).values({ conversationId, direction: "out", sender: "agent", body: text, status, externalId, error, createdAt: now });
+  await saveOutbound(db, { conversationId, direction: "out", sender: "agent", body: text, status, externalId, error, createdAt: now });
   await db.update(conversations).set({ lastMessageAt: now }).where(eq(conversations.id, conversationId));
 }
 

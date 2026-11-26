@@ -4,8 +4,9 @@
  * configure en Ajustes → WhatsApp. Si no se puede enviar, queda anotado en la ficha del contacto.
  */
 import { and, desc, eq, gt, inArray, isNull, lte, or } from "drizzle-orm";
+import { saveOutbound } from "@/crm/messaging";
 import type { Db } from "@/db/client";
-import { appointments, contacts, conversations, messages, services } from "@/db/schema";
+import { appointments, contacts, conversations, services } from "@/db/schema";
 import { canSendFreeText, getAdapter } from "@/channels";
 import { getZernioConnection } from "@/channels/connection";
 import { logActivity } from "@/crm/activities";
@@ -107,7 +108,7 @@ export async function sendDueReminders(db: Db, now = new Date()): Promise<Remind
         });
         body = `[Plantilla ${template.name}] ${text}`;
       }
-      await db.insert(messages).values({
+      await saveOutbound(db, {
         conversationId: conv.id,
         direction: "out",
         sender: "system",

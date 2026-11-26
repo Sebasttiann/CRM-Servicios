@@ -3,7 +3,7 @@
  * (webhook_events único por proveedor + id). Si el procesamiento falla, el evento queda sin
  * `processed_at` y se vuelve a procesar cuando Zernio reintente.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { conversations, messages, webhookEvents, type Channel } from "@/db/schema";
 import { receiveInbound } from "@/crm/messaging";
@@ -18,6 +18,8 @@ type Payload = {
   conversation?: { id?: string; participantName?: string };
   message?: {
     id?: string;
+    /** Id del mensaje en WhatsApp: el que devuelve Zernio al enviar. `id` es su id interno. */
+    platformMessageId?: string;
     text?: string | null;
     sentAt?: string;
     source?: string;
@@ -121,7 +123,7 @@ export async function handleZernioWebhook(
             direction: "out",
             sender: "staff",
             body: p.message.text?.trim() || "[Adjunto]",
-            externalId: p.message.id,
+            externalId: p.message.platformMessageId ?? p.message.id,
             status: "sent",
             createdAt: p.message.sentAt ? new Date(p.message.sentAt) : (input.now ?? new Date()),
           })
@@ -141,7 +143,8 @@ export async function handleZernioWebhook(
 
     if ((p.event === "message.delivered" || p.event === "message.read" || p.event === "message.failed") && p.message?.id) {
       const status = p.event === "message.delivered" ? "delivered" : p.event === "message.read" ? "read" : "failed";
-      await db.update(messages).set({ status }).where(eq(messages.externalId, p.message.id));
+      const ids = [p.message.platformMessageId, p.message.id].filter((id): id is string => Boolean(id));
+      await db.update(messages).set({ status }).where(inArray(messages.externalId, ids));
       await done();
       return { status: 200, body: { received: true } };
     }

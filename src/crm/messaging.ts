@@ -128,6 +128,23 @@ export async function receiveInbound(db: Db, input: InboundInput) {
   });
 }
 
+/**
+ * Guarda un mensaje que envió el CRM. El aviso `message.sent` del proveedor puede llegar antes y
+ * haberlo guardado ya como si fuera del equipo: en ese caso se corrige esa fila en vez de fallar.
+ * El estado no se pisa, porque el proveedor puede haberlo avanzado (entregado, leído).
+ */
+export async function saveOutbound(db: Db, values: typeof messages.$inferInsert) {
+  const [message] = await db
+    .insert(messages)
+    .values(values)
+    .onConflictDoUpdate({
+      target: [messages.conversationId, messages.externalId],
+      set: { sender: values.sender, senderStaffId: values.senderStaffId ?? null, body: values.body },
+    })
+    .returning();
+  return message;
+}
+
 /** Respuesta escrita por una persona del equipo desde la bandeja. */
 export async function sendStaffReply(db: Db, input: { conversationId: string; staffId: string; body: string }) {
   const body = input.body.trim();
@@ -145,19 +162,16 @@ export async function sendStaffReply(db: Db, input: { conversationId: string; st
   const sent = await adapter.sendText({ externalConversationId: conversation.externalId, to: contact?.phone ?? null, text: body });
 
   const now = new Date();
-  const [message] = await db
-    .insert(messages)
-    .values({
-      conversationId: conversation.id,
-      direction: "out",
-      sender: "staff",
-      senderStaffId: input.staffId,
-      body,
-      externalId: sent.externalId ?? null,
-      status: sent.status,
-      createdAt: now,
-    })
-    .returning();
+  const message = await saveOutbound(db, {
+    conversationId: conversation.id,
+    direction: "out",
+    sender: "staff",
+    senderStaffId: input.staffId,
+    body,
+    externalId: sent.externalId ?? null,
+    status: sent.status,
+    createdAt: now,
+  });
   await db
     .update(conversations)
     .set({ lastMessageAt: now, unreadCount: 0 })
