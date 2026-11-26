@@ -45,7 +45,7 @@ export default async function NewAppointmentPage({ searchParams }: PageProps<"/a
   if (!service) {
     return (
       <Notice tone="amber">
-        No hay servicios activos. Créalos en <Link href="/settings/servicios" className="underline">Ajustes → Servicios</Link>.
+        No hay servicios activos. Créalos en <Link href="/conocimiento/servicios" className="underline">Base de conocimiento → Servicios</Link>.
       </Notice>
     );
   }
@@ -104,7 +104,7 @@ export default async function NewAppointmentPage({ searchParams }: PageProps<"/a
       {slots.length === 0 ? (
         <EmptyState>
           No hay horarios libres ese día para {service.name}. Prueba otro día o revisa el{" "}
-          <Link href="/settings/horario" className="underline">horario de atención</Link>.
+          <Link href="/conocimiento/horario" className="underline">horario de atención</Link>.
         </EmptyState>
       ) : (
         <BookForm

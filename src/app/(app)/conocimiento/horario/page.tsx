@@ -13,11 +13,11 @@ import { HoursEditor } from "./hours-editor";
 import { ResourceForm } from "./resource-form";
 import { TimeOffForm } from "./time-off-form";
 
-export const metadata = { title: "Horario · Ajustes · CRM Light" };
+export const metadata = { title: "Horario · Base de conocimiento · CRM Light" };
 // Página de panel: depende de la sesión, bloquea en el servidor.
 export const instant = false;
 
-export default async function HoursPage({ searchParams }: PageProps<"/settings/horario">) {
+export default async function HoursPage({ searchParams }: PageProps<"/conocimiento/horario">) {
   await connection();
   await requireAdmin();
   const db = getDb();
@@ -53,7 +53,7 @@ export default async function HoursPage({ searchParams }: PageProps<"/settings/h
             {allResources.map((r) => (
               <Chip
                 key={r.id}
-                href={`/settings/horario?recurso=${r.id}`}
+                href={`/conocimiento/horario?recurso=${r.id}`}
                 active={r.id === current?.id}
               >
                 {r.name}

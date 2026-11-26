@@ -393,7 +393,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
           <Card className="p-4">
             <div className="mb-3 flex items-center justify-between">
               <p className="font-semibold">Agendas</p>
-              <Link href="/settings/horario" className="text-xs text-muted hover:text-foreground hover:underline">Gestionar</Link>
+              <Link href="/conocimiento/horario" className="text-xs text-muted hover:text-foreground hover:underline">Gestionar</Link>
             </div>
             {agendas.length === 0 ? (
               <p className="text-sm text-muted">Todavía no hay agendas.</p>

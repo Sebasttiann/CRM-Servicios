@@ -7,6 +7,7 @@
  *  - El texto de confirmación de una cita lo arma el servidor con los datos reales.
  *  - Una cita ajena, una oferta ajena o un argumento inválido devuelven error, no se ejecutan.
  */
+import { searchDocuments } from "@/knowledge/search";
 import { and, asc, eq, gt, ilike, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db/client";
@@ -375,7 +376,7 @@ export const TOOLS = [
   }),
   tool({
     name: "buscar_conocimiento",
-    description: "Busca en las preguntas frecuentes del negocio (horarios, precios, ubicación, políticas…).",
+    description: "Busca en la base de conocimiento del negocio: preguntas frecuentes, documentos y tablas (precios, ubicación, políticas…).",
     schema: z.object({ consulta: z.string().trim().min(2).max(200) }),
     async run(ctx, args) {
       const words = args.consulta
@@ -390,8 +391,9 @@ export const TOOLS = [
         .from(knowledgeEntries)
         .where(and(eq(knowledgeEntries.active, true), or(fts, ...like)))
         .limit(3);
-      return rows.length
-        ? { resultados: rows.map((r) => ({ pregunta: r.q, respuesta: r.a })) }
+      const results = [...rows.map((r) => ({ pregunta: r.q, respuesta: r.a })), ...(await searchDocuments(ctx.db, args.consulta))];
+      return results.length
+        ? { resultados: results }
         : { resultados: [], mensaje: "No hay información sobre eso. No inventes: ofrece que una persona del equipo responda." };
     },
   }),

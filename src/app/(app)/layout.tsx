@@ -47,7 +47,7 @@ async function Shell({ children }: { children: ReactNode }) {
   ];
   const tools: NavLink[] = [
     { href: "/simulador", label: "Simulador" },
-    ...(me.role === "admin" ? [{ href: "/settings", label: "Ajustes" }] : []),
+    ...(me.role === "admin" ? [{ href: "/conocimiento", label: "Base de conocimiento" }, { href: "/settings", label: "Ajustes" }] : []),
     { href: "/status", label: "Estado" },
   ];
   const name = state.businessName ?? "CRM Light";

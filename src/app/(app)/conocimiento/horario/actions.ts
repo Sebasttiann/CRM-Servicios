@@ -50,7 +50,7 @@ export async function saveHoursAction(_prev: FormState, formData: FormData): Pro
       await tx.insert(availabilityRules).values(rules.map((r) => ({ ...r, resourceId: resourceId.data })));
     }
   });
-  revalidatePath("/settings/horario");
+  revalidatePath("/conocimiento/horario");
   return { ok: true };
 }
 
@@ -90,7 +90,7 @@ export async function addTimeOffAction(_prev: FormState, formData: FormData): Pr
         resourceId ? eq(appointments.resourceId, resourceId) : undefined,
       ),
     );
-  revalidatePath("/settings/horario");
+  revalidatePath("/conocimiento/horario");
   revalidatePath("/agenda");
   return clashes > 0
     ? { ok: true, warning: `Bloqueo creado. Ojo: ya hay ${clashes} cita(s) en ese periodo; revísalas en la Agenda.` }
@@ -102,7 +102,7 @@ export async function deleteTimeOffAction(formData: FormData) {
   const id = z.uuid().safeParse(formData.get("id"));
   if (!id.success) return;
   await getDb().delete(timeOff).where(eq(timeOff.id, id.data));
-  revalidatePath("/settings/horario");
+  revalidatePath("/conocimiento/horario");
   revalidatePath("/agenda");
 }
 
@@ -130,7 +130,7 @@ export async function saveResourceAction(_prev: FormState, formData: FormData): 
       }
     });
   }
-  revalidatePath("/settings/horario");
+  revalidatePath("/conocimiento/horario");
   revalidatePath("/agenda");
   return { ok: true };
 }

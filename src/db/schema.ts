@@ -43,6 +43,7 @@ export const APPOINTMENT_STATUSES = [
 ] as const;
 export const APPOINTMENT_SOURCES = ["agent", "staff", "web"] as const;
 export const STAGE_KINDS = ["open", "won", "lost"] as const;
+export const KNOWLEDGE_KINDS = ["text", "file", "table"] as const;
 export const CONTACT_SOURCES = [
   "whatsapp",
   "web_form",
@@ -596,6 +597,23 @@ export const knowledgeEntries = pgTable("knowledge_entries", {
   active: boolean("active").notNull().default(true),
   createdAt: createdAt(),
 });
+
+/** Documentos y tablas de la base de conocimiento, ya convertidos a texto. */
+export const knowledgeDocuments = pgTable(
+  "knowledge_documents",
+  {
+    id: pk(),
+    kind: text("kind").$type<(typeof KNOWLEDGE_KINDS)[number]>().notNull(),
+    title: text("title").notNull(),
+    content: text("content").notNull(),
+    /** Solo tablas: filas con la primera como títulos, para mostrarlas. */
+    rows: jsonb("rows").$type<string[][]>(),
+    filename: text("filename"),
+    active: boolean("active").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [check("knowledge_documents_kind_check", oneOf(t.kind, KNOWLEDGE_KINDS))],
+);
 
 /** Cola mínima en Postgres. */
 export const agentJobs = pgTable(

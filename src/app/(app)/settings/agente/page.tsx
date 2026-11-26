@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { asc, desc, eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { agentRuns, contacts, conversations, knowledgeEntries } from "@/db/schema";
+import { agentRuns, contacts, conversations } from "@/db/schema";
 import { Badge, ListBox, Muted, SectionTitle, type Tone } from "@/components/ui";
 import { DEFAULT_LLM_BASE_URL } from "@/agent/llm";
 import { getAgentSettings, resolveLlmCredentials, spentTodayCents } from "@/agent/settings";
@@ -10,9 +10,7 @@ import { canEncrypt, maskSecret } from "@/lib/crypto";
 import { formatDateTime } from "@/lib/format";
 import { getNicheContext } from "@/lib/niche-context";
 import { requireAdmin } from "@/lib/session";
-import { deleteFaqAction } from "./actions";
 import { AgentForm } from "./agent-form";
-import { FaqForm } from "./faq-form";
 
 export const metadata = { title: "Agente · Ajustes · CRM Light" };
 // Página de panel: depende de la sesión, bloquea en el servidor.
@@ -38,8 +36,7 @@ export default async function AgentSettingsPage() {
     ? `configurada (${creds.source === "base" ? "guardada cifrada" : "variable LLM_API_KEY"}: ${maskSecret(creds.apiKey)})`
     : "sin configurar";
 
-  const [faq, runs, spent] = await Promise.all([
-    db.select().from(knowledgeEntries).orderBy(asc(knowledgeEntries.createdAt)),
+  const [runs, spent] = await Promise.all([
     db
       .select({
         id: agentRuns.id,
@@ -70,30 +67,10 @@ export default async function AgentSettingsPage() {
         defaultBaseUrl={process.env.LLM_BASE_URL || DEFAULT_LLM_BASE_URL}
       />
 
-      <section className="max-w-2xl space-y-4">
-        <SectionTitle description="El agente las usa para responder. Si no encuentra la respuesta, no inventa: ofrece que responda una persona.">
-          Preguntas frecuentes
-        </SectionTitle>
-        {faq.length ? (
-          <ListBox>
-            {faq.map((f) => (
-              <li key={f.id} className="flex items-start gap-3 p-3 text-sm">
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium">{f.question}</p>
-                  <p className="whitespace-pre-wrap opacity-80">{f.answer}</p>
-                </div>
-                <form action={deleteFaqAction}>
-                  <input type="hidden" name="id" value={f.id} />
-                  <button type="submit" className="text-red-600 hover:underline">Quitar</button>
-                </form>
-              </li>
-            ))}
-          </ListBox>
-        ) : (
-          <Muted>Aún no hay preguntas frecuentes.</Muted>
-        )}
-        <FaqForm />
-      </section>
+      <p className="max-w-2xl text-sm text-muted">
+        Las preguntas frecuentes, documentos, servicios y horarios que usa el agente están en{" "}
+        <Link href="/conocimiento" className="text-brand-ink underline">Base de conocimiento</Link>.
+      </p>
 
       <section className="space-y-4">
         <SectionTitle description={`Gasto de hoy: ${(spent / 100).toFixed(2)} USD de ${(settings.dailyBudgetCents / 100).toFixed(2)} USD (según lo que informa el proveedor).`}>

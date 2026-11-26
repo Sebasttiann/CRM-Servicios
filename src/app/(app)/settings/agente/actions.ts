@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { agentConfig, knowledgeEntries } from "@/db/schema";
+import { agentConfig } from "@/db/schema";
 import { createLlmClient, LlmError } from "@/agent/llm";
 import { getAgentSettings, resolveLlmCredentials } from "@/agent/settings";
 import { canEncrypt, CryptoError, encrypt } from "@/lib/crypto";
@@ -94,27 +94,4 @@ export async function testConnectionAction(): Promise<FormState> {
   } catch (err) {
     return { error: err instanceof LlmError ? err.message : "No se pudo conectar con el proveedor de IA." };
   }
-}
-
-const faqSchema = z.object({
-  question: z.string().trim().min(3, "Escribe la pregunta.").max(300),
-  answer: z.string().trim().min(1, "Escribe la respuesta.").max(2000),
-  category: z.string().trim().max(60).optional(),
-});
-
-export async function addFaqAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireAdmin();
-  const parsed = faqSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message };
-  await getDb().insert(knowledgeEntries).values({ ...parsed.data, category: parsed.data.category || null });
-  revalidatePath("/settings/agente");
-  return { ok: true };
-}
-
-export async function deleteFaqAction(formData: FormData) {
-  await requireAdmin();
-  const id = z.uuid().safeParse(formData.get("id"));
-  if (!id.success) return;
-  await getDb().delete(knowledgeEntries).where(eq(knowledgeEntries.id, id.data));
-  revalidatePath("/settings/agente");
 }

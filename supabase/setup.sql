@@ -398,6 +398,19 @@ ALTER TABLE "channel_connections" ADD COLUMN "last_error" text;
 -- ═══ 0005_contact_birth_date ═══
 ALTER TABLE "contacts" ADD COLUMN "birth_date" date;
 
+-- ═══ 0006_married_wong ═══
+CREATE TABLE "knowledge_documents" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"kind" text NOT NULL,
+	"title" text NOT NULL,
+	"content" text NOT NULL,
+	"rows" jsonb,
+	"filename" text,
+	"active" boolean DEFAULT true NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "knowledge_documents_kind_check" CHECK ("knowledge_documents"."kind" in ('text', 'file', 'table'))
+);
+
 -- ═══ Registro de migraciones (para que Drizzle no las repita) ═══
 create schema if not exists "drizzle";
 create table if not exists "drizzle"."__drizzle_migrations" (id serial primary key, hash text not null, created_at bigint);
@@ -407,6 +420,7 @@ insert into "drizzle"."__drizzle_migrations" ("hash", "created_at") values
   ('caaf73249996269873e340890c50086494bbf6df4c448794165596589d69b132', 1795532718512),
   ('a6d5c9d1efa3c08823484cc1bcd9220debc1fed18574232a68907cb5cadbf975', 1795542335419),
   ('c54a315ec56ef30a8b6fe91c18142aec777b418edcdde90e053510b8cebb5723', 1795546381049),
-  ('323a19e0b8d6b655830fde00b342695e90c8fff0d47ca1c5797d002455f14c87', 1795632756257);
+  ('323a19e0b8d6b655830fde00b342695e90c8fff0d47ca1c5797d002455f14c87', 1795632756257),
+  ('dc9f20cbbcf7ed629a217dcefb1015f7aa0c6a61b5dbbadb7bd2a792f6b312fc', 1795724476453);
 
 commit;

@@ -2,18 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
 import { applyNichePack } from "../src/niche/apply";
 import { bundledNiches } from "../src/niche/packs";
-import {
-  agentConfig,
-  agentJobs,
-  agentRuns,
-  appointments,
-  contacts,
-  conversations,
-  messages,
-  pipelineStages,
-  services,
-  slotOffers,
-} from "../src/db/schema";
+import { agentConfig, agentJobs, agentRuns, appointments, contacts, conversations, messages, pipelineStages, services, slotOffers, knowledgeDocuments } from "../src/db/schema";
 import { canSendFreeText } from "../src/channels";
 import { receiveInbound } from "../src/crm/messaging";
 import type { ChatMessage, Completion, LlmClient } from "../src/agent/llm";
@@ -161,6 +150,26 @@ describe("notas de voz", () => {
     expect(result.outcome).toBe("replied");
     expect(llm.calls[0].at(-1)).toMatchObject({ content: expect.stringContaining("no se pudo escuchar") });
     vi.unstubAllGlobals();
+  });
+});
+
+describe("base de conocimiento", () => {
+  async function promptWith(content: string) {
+    const { conversationId } = await newConversation();
+    await db.insert(knowledgeDocuments).values({ kind: "text", title: "Ubicación", content });
+    const llm = fakeLlm([() => ({ content: "¡Hola!" })]);
+    await runAgentTurn(db, { conversationId, now: NOW, llm: llm.client });
+    return (llm.calls[0][0] as { content: string }).content;
+  }
+
+  it("los documentos cortos van en las instrucciones", async () => {
+    expect(await promptWith("Estamos en la avenida Los Pinos 123.")).toContain("avenida Los Pinos 123");
+  });
+
+  it("los largos solo se anuncian y se buscan con la herramienta", async () => {
+    const prompt = await promptWith("dato reservado ".repeat(800));
+    expect(prompt).toContain("Hay documentos sobre: Ubicación");
+    expect(prompt).not.toContain("dato reservado");
   });
 });
 

@@ -58,6 +58,6 @@ export async function saveServiceAction(_prev: FormState, formData: FormData): P
       }
     });
   }
-  revalidatePath("/settings/servicios");
+  revalidatePath("/conocimiento/servicios");
   return { ok: true };
 }
