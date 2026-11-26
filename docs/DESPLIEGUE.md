@@ -230,7 +230,7 @@ El cron ya corre dentro del contenedor: no configures nada más. Revisa **Estado
 | 2 | "Falta DATABASE_URL" en el build | No agregaste la variable o no aplica al entorno *Production*. Agrégala y vuelve a desplegar. |
 | 3 | Todo funcionaba y ahora "no se pudo conectar a la base" | El proyecto gratuito de Supabase **se pausa** tras una semana sin uso. Reanúdalo desde su panel. |
 | 4 | Faltan variables o algo está en rojo | Abre **Estado del sistema**: lista lo que falta y cómo arreglarlo. |
-| 5 | El inicio de sesión falla con *Invalid origin* | `APP_URL` no coincide con la dirección que usas (por ejemplo, agregaste un dominio). Corrígela y redespliega. |
+| 5 | El inicio de sesión o el `/setup` fallan con *Invalid origin* | La dirección de la barra del navegador no es la que la app considera suya. En Vercel, abre la dirección principal del proyecto (la de *Production*) y, si sigue igual, agrega `APP_URL=https://tu-direccion` en Environment Variables y redespliega. Si tienes dominio propio, `APP_URL` debe ser ese dominio. |
 | 6 | La IA responde 401 o 402 | Clave inválida o sin saldo. Revisa Ajustes → Agente IA → Probar conexión. |
 | 7 | El agente "no contesta" | Está desactivado, pausado en esa conversación o superó el tope diario de gasto (Ajustes → Agente IA). |
 | 8 | El webhook de WhatsApp no verifica | URL o secreto mal copiados en Zernio. Cópialos de nuevo desde Ajustes → WhatsApp. |
@@ -239,6 +239,7 @@ El cron ya corre dentro del contenedor: no configures nada más. Revisa **Estado
 | 11 | No llegan los recordatorios | El cron no corre. En Vercel + Supabase falta el SQL de `pg_cron` (Ruta A, paso 7) o el `CRON_SECRET` del SQL no coincide. "Cron (recordatorios)" en Estado del sistema dice cuándo fue el último latido. |
 | 12 | `supabase/setup.sql` falla con *already exists* | Las tablas ya existen (el build ya migró). No hace falta ejecutarlo. |
 | 13 | Docker: Caddy no obtiene el certificado | El dominio todavía no apunta a la IP del servidor, o los puertos 80/443 están cerrados. |
+| 17 | Vercel: una página se queda cargando y a los 5 minutos aparece *Task timed out after 300 seconds* | El pooler de Supabase (puerto 6543) se cuelga cuando recibe varias consultas encadenadas a la vez. La app ya lo evita (`max_pipeline: 1`) y además corta cada consulta a los 30 s con un error claro (`DB_QUERY_TIMEOUT` lo cambia). Si usas una versión anterior, actualiza el código y vuelve a desplegar. |
 | 14 | Coolify/Docker: la compilación se corta sola ("Killed", código 137) | Se quedó sin memoria RAM. Usa un VPS de 4 GB o más, o agrega swap (Ruta C2, paso 1). |
 | 15 | Coolify: el dominio muestra "no available server" o un certificado inválido | El registro A aún no apunta a la IP del VPS, o los puertos 80/443 están cerrados en el firewall del proveedor. Corrígelo y vuelve a desplegar. |
 | 16 | Coolify: la app arranca y se cae ("Falta DATABASE_URL…") | Falta una variable de entorno. El log dice cuál; agrégala en Environment Variables y redespliega. |

@@ -12,7 +12,7 @@ jurídicos, estética, talleres…). Una instalación = un negocio. Se adapta a 
 
 ## Probarlo en tu PC (sin cuentas, sin Docker)
 
-Necesitas [Node.js](https://nodejs.org) 22 o superior.
+Necesitas [Node.js](https://nodejs.org) 22, 23 o 24 (se recomienda la versión LTS).
 
 ```bash
 npm install

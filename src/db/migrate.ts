@@ -6,7 +6,8 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { createDb } from "./client";
 
 export async function runMigrations(url = process.env.DATABASE_URL) {
-  const { db, sql } = createDb(url, { max: 1 });
+  // Sin límite de tiempo por consulta: una migración grande puede tardar más que una consulta normal.
+  const { db, sql } = createDb(url, { max: 1, queryTimeout: false });
   try {
     await migrate(db, { migrationsFolder: "./drizzle" });
   } finally {

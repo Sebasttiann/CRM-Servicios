@@ -46,3 +46,16 @@ describe("SQL de pg_cron", () => {
     expect(pgCronSql("https://x.com/o'k")).toContain("o''k");
   });
 });
+
+describe("direcciones de Vercel", () => {
+  it("junta las del proyecto, sin duplicar el esquema", async () => {
+    const { vercelOrigins } = await import("../src/lib/app-url");
+    expect(
+      vercelOrigins({ VERCEL_PROJECT_PRODUCTION_URL: "crm.vercel.app", VERCEL_BRANCH_URL: "https://crm-git-main.vercel.app/", VERCEL_URL: " crm-abc.vercel.app " }),
+    ).toEqual(["https://crm.vercel.app", "https://crm-git-main.vercel.app", "https://crm-abc.vercel.app"]);
+  });
+  it("fuera de Vercel no hay ninguna", async () => {
+    const { vercelOrigins } = await import("../src/lib/app-url");
+    expect(vercelOrigins({})).toEqual([]);
+  });
+});

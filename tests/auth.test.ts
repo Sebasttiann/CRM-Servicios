@@ -103,3 +103,26 @@ describe("autenticación: solo el primer usuario puede registrarse", () => {
     expect(members).toBe(0);
   });
 });
+
+describe("orígenes de confianza (error «Invalid origin»)", () => {
+  // better-auth desactiva la comprobación de origen cuando corre bajo pruebas, así que se verifica
+  // la lista que la app le entrega (es lo que decide si un origen se acepta en producción).
+  async function originsFor(extraOrigins?: string[], localMode = false) {
+    const { db } = await createTestDb();
+    const auth = createAuth(db, { appUrl: "https://crm-servicios-orcin.vercel.app", secret: "x".repeat(40), extraOrigins, localMode });
+    return auth.options.trustedOrigins as string[];
+  }
+
+  it("acepta la dirección configurada y ninguna otra", async () => {
+    expect(await originsFor()).toEqual(["https://crm-servicios-orcin.vercel.app"]);
+  });
+
+  it("acepta además las direcciones propias del proyecto que se declaren, sin duplicados", async () => {
+    const origins = await originsFor(["https://crm-servicios-git-main-x.vercel.app", "https://crm-servicios-orcin.vercel.app"]);
+    expect(origins).toEqual(["https://crm-servicios-orcin.vercel.app", "https://crm-servicios-git-main-x.vercel.app"]);
+  });
+
+  it("nunca acepta comodines", async () => {
+    expect((await originsFor(["https://a.vercel.app"])).some((o) => o.includes("*"))).toBe(false);
+  });
+});

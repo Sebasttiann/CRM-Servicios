@@ -22,19 +22,18 @@ import {
   staff,
 } from "@/db/schema";
 import { MIN_PASSWORD_LENGTH } from "./password-policy";
-import { appUrl } from "./app-url";
+import { appUrl, vercelOrigins } from "./app-url";
 
-export type AuthOptions = { appUrl: string; secret?: string; localMode?: boolean };
+export type AuthOptions = { appUrl: string; secret?: string; localMode?: boolean; extraOrigins?: string[] };
 
 /** Separada de `getAuth()` para poder probarla con una base en memoria. */
-export function createAuth(db: Db, { appUrl, secret, localMode = false }: AuthOptions) {
+export function createAuth(db: Db, { appUrl, secret, localMode = false, extraOrigins = [] }: AuthOptions) {
   return betterAuth({
     baseURL: appUrl,
     secret,
-    // En local se acepta también 127.0.0.1 (es el mismo equipo).
-    trustedOrigins: localMode
-      ? [appUrl, appUrl.replace("localhost", "127.0.0.1")]
-      : [appUrl],
+    // En local se acepta también 127.0.0.1 (es el mismo equipo). `extraOrigins`: otras direcciones propias
+    // (en Vercel, las del proyecto y de cada deploy).
+    trustedOrigins: [...new Set([appUrl, ...(localMode ? [appUrl.replace("localhost", "127.0.0.1")] : []), ...extraOrigins])],
     database: drizzleAdapter(db, {
       provider: "pg",
       schema: {
@@ -82,6 +81,7 @@ export function getAuth(): Auth {
     appUrl: appUrl(),
     secret: process.env.AUTH_SECRET,
     localMode: process.env.LOCAL_MODE === "1",
+    extraOrigins: vercelOrigins(),
   });
   return globalForAuth.__crmAuth;
 }
