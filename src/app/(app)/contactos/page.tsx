@@ -52,7 +52,7 @@ export default async function ContactsPage({ searchParams }: PageProps<"/contact
           <p className="text-sm text-muted">{total} en total{q || stageId ? " (filtrados)" : ""}</p>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          <form role="search" className="flex min-w-0 flex-1 gap-2 sm:flex-none">
+          <form role="search" className="flex min-w-0 basis-full gap-2 sm:basis-auto">
             <input
               type="search"
               name="q"
