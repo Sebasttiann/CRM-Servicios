@@ -411,6 +411,60 @@ CREATE TABLE "knowledge_documents" (
 	CONSTRAINT "knowledge_documents_kind_check" CHECK ("knowledge_documents"."kind" in ('text', 'file', 'table'))
 );
 
+-- ═══ 0007_row_level_security ═══
+-- Seguridad: RLS activado y SIN políticas en todas las tablas. El CRM se conecta como dueño de las
+-- tablas, que no está sujeto a RLS. Cualquier otro rol (p. ej. la Data API de Supabase con la clave
+-- pública) no puede leer ni escribir filas.
+ALTER TABLE "account" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "activities" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "agent_config" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "agent_jobs" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "agent_runs" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "appointments" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "availability_rules" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "business_settings" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "channel_connections" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "contacts" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "conversations" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "knowledge_documents" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "knowledge_entries" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "messages" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "pipeline_stages" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "resource_services" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "resources" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "services" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "session" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "slot_offers" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "staff" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "time_off" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "user" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "verification" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "webhook_events" ENABLE ROW LEVEL SECURITY;
+
 -- ═══ Registro de migraciones (para que Drizzle no las repita) ═══
 create schema if not exists "drizzle";
 create table if not exists "drizzle"."__drizzle_migrations" (id serial primary key, hash text not null, created_at bigint);
@@ -421,6 +475,7 @@ insert into "drizzle"."__drizzle_migrations" ("hash", "created_at") values
   ('a6d5c9d1efa3c08823484cc1bcd9220debc1fed18574232a68907cb5cadbf975', 1795542335419),
   ('c54a315ec56ef30a8b6fe91c18142aec777b418edcdde90e053510b8cebb5723', 1795546381049),
   ('323a19e0b8d6b655830fde00b342695e90c8fff0d47ca1c5797d002455f14c87', 1795632756257),
-  ('dc9f20cbbcf7ed629a217dcefb1015f7aa0c6a61b5dbbadb7bd2a792f6b312fc', 1795724476453);
+  ('dc9f20cbbcf7ed629a217dcefb1015f7aa0c6a61b5dbbadb7bd2a792f6b312fc', 1795724476453),
+  ('8f72c6db68650806107fcf8028d03604451b05c8fcefc594a05eab73ca8ee6ef', 1795740818363);
 
 commit;

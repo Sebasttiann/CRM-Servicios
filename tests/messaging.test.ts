@@ -90,7 +90,7 @@ describe("respuestas del personal", () => {
     expect(conv.lastMessageAt?.getTime()).toBe(msg.createdAt.getTime());
   });
 
-  it("por un canal sin conectar (WhatsApp antes de la Fase 5) da un error claro y no guarda nada", async () => {
+  it("por un canal sin conectar (WhatsApp sin configurar) da un error claro y no guarda nada", async () => {
     const r = await inbound("m1");
     await expect(sendStaffReply(db, { conversationId: r.conversation.id, staffId, body: "Hola" })).rejects.toBeInstanceOf(
       ChannelError,

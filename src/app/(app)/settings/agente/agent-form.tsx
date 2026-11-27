@@ -37,7 +37,7 @@ export function AgentForm({ values, keyStatus, canStoreKey, defaultBaseUrl }: Pr
             <input type="checkbox" name="enabled" defaultChecked={values.enabled} /> Agente activado
           </label>
           <p className="text-sm text-muted">
-            Cuando está activo, responde solo a los mensajes nuevos (Simulador y, desde la Fase 5, WhatsApp).
+            Cuando está activo, responde solo a los mensajes nuevos (Simulador y canales conectados).
             Puedes pausarlo en cada conversación desde la Bandeja.
           </p>
         </Card>
@@ -73,7 +73,7 @@ export function AgentForm({ values, keyStatus, canStoreKey, defaultBaseUrl }: Pr
           <Field label="Modelo" hint="Copia el nombre exacto desde la página de modelos de tu proveedor (en OpenRouter: openrouter.ai/models).">
             <TextInput name="model" defaultValue={values.model} maxLength={120} placeholder="proveedor/nombre-del-modelo" />
           </Field>
-          <Field label="Clave de la API" hint={`Estado: ${keyStatus}. Déjalo vacío para no cambiarla. Nunca la muestres en pantalla al grabar.`}>
+          <Field label="Clave de la API" hint={`Estado: ${keyStatus}. Déjalo vacío para no cambiarla. No la compartas con nadie.`}>
             <TextInput name="apiKey" type="password" autoComplete="off" disabled={!canStoreKey} placeholder={canStoreKey ? "Pega aquí la clave nueva" : "Falta ENCRYPTION_KEY: usa la variable LLM_API_KEY"} />
           </Field>
           <label className="flex items-center gap-2 text-sm">

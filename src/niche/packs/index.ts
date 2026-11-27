@@ -5,7 +5,7 @@ import { nichePackSchema, type NichePack } from "../schema";
 
 /**
  * Paquetes incluidos en el repo. Para añadir uno nuevo: crea `<nicho>.json` aquí
- * y regístralo abajo (la skill `adaptar-a-nicho` de Claude Code lo hace por ti).
+ * y regístralo abajo. Ver docs/ADAPTAR-NICHO.md.
  */
 // El orden es el de la lista en la instalación: "general" va al final ("Otro negocio…").
 const raw = { dental, abogados, general } as const;

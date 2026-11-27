@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 
 /**
  * Vuelve a pedir la página cada `intervalMs` mientras la pestaña está visible.
- * Es el "tiempo real" de la versión light (sin websockets ni servicios extra).
+ * Es el "tiempo real" de la bandeja, sin websockets ni servicios extra.
  */
 export function AutoRefresh({ intervalMs = 4000 }: { intervalMs?: number }) {
   const router = useRouter();

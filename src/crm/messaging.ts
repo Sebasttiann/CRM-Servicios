@@ -1,6 +1,6 @@
 /**
  * Mensajes entrantes y salientes. `receiveInbound` es la ÚNICA puerta de entrada de mensajes:
- * la usan el Simulador (ahora) y los webhooks de WhatsApp (Fase 5).
+ * la usan el Simulador y los webhooks de los canales.
  *
  * Invariante: un mensaje del proveedor se guarda una sola vez, aunque el webhook llegue
  * repetido (restricción única conversación + external_id).

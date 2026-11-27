@@ -45,7 +45,7 @@ de estas formas:
 
 En un servidor también sirve `openssl rand -hex 32`.
 
-> **Nunca** pegues los secretos en un chat, en un video ni en GitHub. Si los mostraste, genera otros.
+> **Nunca** pegues los secretos en un chat ni en GitHub. Si los mostraste, genera otros.
 
 ---
 
@@ -79,7 +79,7 @@ Debes ver el build en verde y una URL como `https://tu-proyecto.vercel.app`.
 
 ### 5. Instalar
 Abre tu URL. Te lleva a `/setup`:
-1. Crea la cuenta de administrador. Después el registro se cierra solo.
+1. Crea la cuenta de administrador **enseguida** (la primera cuenta es la del administrador). Después el registro se cierra solo.
 2. Completa el asistente: nombre del negocio, **zona horaria** y nicho.
 
 ### 6. El agente
@@ -246,7 +246,15 @@ El cron ya corre dentro del contenedor: no configures nada más. Revisa **Estado
 
 ## Seguridad
 
+- **Crea la cuenta de administrador en cuanto despliegues.** Hasta entonces, quien abra tu URL puede
+  registrarse como administrador.
+- **Supabase: apaga la Data API** (**Integrations → Data API → Enable Data API**). El CRM no la usa:
+  se conecta directo a la base. Como segunda barrera, las tablas traen RLS activado sin políticas, así
+  que la clave pública del proyecto no puede leerlas ni escribirlas. No agregues políticas.
+- Usa en `DATABASE_URL` el mismo usuario que crea las tablas (el que viene por defecto). Con otro
+  usuario, RLS le ocultaría todos los datos.
+- Usa contraseñas largas y los secretos generados con `docs/secretos.html`; no los reutilices.
 - `.env` nunca se sube a GitHub (ya está en `.gitignore`).
-- Si grabas un video, usa claves de prueba y **revócalas** al terminar.
+- Si compartes tu pantalla, usa claves de prueba y **revócalas** al terminar.
 - Con datos de salud o legales, eres responsable de tu instalación: revisa los respaldos de tu base
   (Supabase gratis no incluye recuperación a un punto en el tiempo) y quién tiene acceso.

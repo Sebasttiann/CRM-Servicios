@@ -1,6 +1,6 @@
 /**
  * Conecta el motor de horarios con la base de datos: carga horarios, citas y bloqueos,
- * calcula horarios libres y agenda citas. Lo usan el panel (Fase 2) y el agente (Fase 4).
+ * calcula horarios libres y agenda citas. Lo usan el panel y el agente.
  */
 import { and, asc, eq, gt, inArray, isNull, lt, or } from "drizzle-orm";
 import type { Db } from "@/db/client";

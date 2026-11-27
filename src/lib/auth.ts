@@ -1,7 +1,7 @@
 /**
  * Autenticación con better-auth sobre el mismo Postgres (no depende de Supabase Auth).
  *
- * Regla de la versión light: el PRIMER usuario que se registra es el administrador y,
+ * Regla: el PRIMER usuario que se registra es el administrador y,
  * a partir de ahí, el registro público queda cerrado (lo exige el hook de abajo, así que
  * tampoco se puede saltar llamando directamente a /api/auth/sign-up/email).
  *

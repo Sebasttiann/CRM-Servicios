@@ -1,6 +1,6 @@
 /**
  * Dispara al agente después de responder la petición (Next.js `after`): espera el debounce y
- * procesa los trabajos vencidos. En Vercel, el cron "tick" (Fase 5) es la red de seguridad.
+ * procesa los trabajos vencidos. En Vercel, el cron "tick" es la red de seguridad.
  * Solo para usar dentro de Server Actions o Route Handlers.
  */
 import { after } from "next/server";

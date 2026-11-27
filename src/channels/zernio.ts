@@ -1,6 +1,6 @@
 /**
  * Adaptador de Zernio (https://zernio.com): una API para la bandeja de WhatsApp, Instagram y
- * Messenger. Mismo contrato que usa el CRM completo (Laravel) en producción.
+ * Messenger. Referencia: https://zernio.com/openapi.yaml
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { ChannelError, type ChannelAdapter, type SendResult, type TemplateMessage } from "./index";

@@ -59,7 +59,7 @@ export default async function WhatsappPage() {
           <p><span className="text-muted">URL:</span> <code className="break-all">{webhookUrl}</code></p>
           {conn?.webhookSecret ? (
             <details>
-              <summary className="cursor-pointer opacity-80">Mostrar secreto (no lo muestres al grabar)</summary>
+              <summary className="cursor-pointer opacity-80">Mostrar secreto (no lo compartas)</summary>
               <code className="mt-2 block break-all">{conn.webhookSecret}</code>
             </details>
           ) : (

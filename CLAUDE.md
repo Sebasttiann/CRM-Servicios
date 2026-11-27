@@ -5,19 +5,15 @@
 Agenda + agente de IA por WhatsApp, adaptable a cualquier negocio de servicios.
 **La especificación completa está en `docs/ESPECIFICACION.md`: léela antes de cambiar el esquema, el agente o la instalación.**
 
-## Estado
+## Qué hay construido
 
-- **Fase 0 terminada:** esquema, migraciones, paquetes de nicho (dental, abogados), modo local, pruebas.
-- **Fase 1 terminada:** login con better-auth, primer admin (el registro se cierra solo), asistente `/setup`, Ajustes y "Estado del sistema".
-- **Fase 2 terminada:** motor de horarios (`src/scheduling/engine.ts`, función pura), agenda semanal, nueva cita, horario semanal, bloqueos, agendas (recursos) y servicios.
-- **Fase 3 terminada:** contactos (lista, búsqueda, ficha con línea de tiempo y campos del nicho), pipeline, bandeja y Simulador. Mensajes entrantes por `receiveInbound` (`src/crm/messaging.ts`); adaptadores de canal en `src/channels/`.
-- **Fase 4 terminada:** agente (`src/agent/`): cliente OpenAI-compatible, 11 herramientas validadas, ejecutor con las reglas, cola con debounce y Ajustes → Agente IA (clave cifrada, FAQ, registro de respuestas).
-- **Fase 5 terminada:** WhatsApp vía Zernio (`src/channels/zernio*.ts`): adaptador, webhook firmado e idempotente, ventana de 24 h, recordatorios 24 h/2 h con plantilla, `/api/cron/tick` y Ajustes → WhatsApp. **Contrato de Zernio tomado del CRM Laravel; falta probarlo con una cuenta real.**
-- **Fase 6 terminada:** Ajustes → Nicho: cambiar de nicho con vista previa y "cambio limpio" (`applyNichePack(..., { replace })`), generador con IA (`src/niche/generate.ts`, valida con Zod y reintenta), exportar/importar JSON y paquete `general` ("Otro negocio de servicios").
-- **Fase 6D terminada:** diseño: tokens de color (`bg-brand`, `text-muted`, `text-brand-ink` en `globals.css`), color de marca aplicado a todo el panel, menú con página activa y barra inferior móvil (`src/components/app-nav.tsx`), buscador (`search-select.tsx`) y Pipeline arrastrable.
-- **Rediseño posterior a la 6D:** Bandeja a tres columnas (`src/app/(app)/bandeja/layout.tsx`), Pacientes como tabla con fecha de nacimiento (`contacts.birth_date`) y Agenda en cuadrícula semanal por horas.
-- **Fase 7 terminada (código):** `vercel-build` migra antes de compilar; `supabase/setup.sql` generado (`npm run db:setup-sql`); `npm run serve` (migra + `next start` + tick cada minuto) para Docker/Coolify/VPS; `Dockerfile`, `docker-compose.yml` + `Caddyfile`; SQL de `pg_cron` en Estado del sistema; `docs/secretos.html`; `docs/DESPLIEGUE.md` con las rutas y la guía de errores. **Falta probar las rutas en cuentas reales** (Vercel + Supabase, un VPS con Docker, Coolify).
-- **Siguiente: Fase 8** — skills de Claude Code, README final y prueba con alguien ajeno.
+- **Base:** login con better-auth (el primer usuario es el administrador y el registro se cierra), asistente `/setup`, Ajustes y "Estado del sistema".
+- **Agenda:** motor de horarios (`src/scheduling/engine.ts`, función pura), agenda semanal, bloqueos, recursos, servicios y recordatorios (`/api/cron/tick`).
+- **CRM:** contactos, pipeline, bandeja y Simulador. Mensajes entrantes por `receiveInbound` (`src/crm/messaging.ts`).
+- **Agente** (`src/agent/`): cliente compatible con OpenAI, herramientas validadas, cola con debounce.
+- **Canales:** WhatsApp, Instagram y Messenger vía Zernio (`src/channels/`). **Parte del contrato de Zernio aún no está comprobada con cuentas reales.**
+- **Nichos:** paquetes en `src/niche/packs/`, generador con IA, importar y exportar.
+- **Despliegue:** Vercel + Supabase, Docker Compose, Coolify (`docs/DESPLIEGUE.md`). **Falta probar las rutas en cuentas limpias.**
 
 ## Comandos
 
@@ -41,12 +37,12 @@ Agenda + agente de IA por WhatsApp, adaptable a cualquier negocio de servicios.
 3. **El modelo de IA nunca toca la base de datos.** Solo llama herramientas validadas; el servidor inyecta `contact_id` y `conversation_id`.
 4. **Invariantes que no se rompen** (cada una con prueba): solo se reserva un horario ofrecido; nunca se confirma una cita que no se creó; dos citas activas no se solapan; el agente no ve datos de otros contactos; un mensaje del proveedor se procesa una sola vez.
 5. **Postgres estándar.** No usar el cliente de Supabase en el navegador ni funciones exclusivas de Supabase fuera de `docs/` y los scripts de despliegue.
-6. **Sin secretos en el repo.** Solo `.env.example`. Nunca imprimir claves en logs.
+6. **Toda tabla nueva activa RLS en su migración** (`ALTER TABLE ... ENABLE ROW LEVEL SECURITY`, sin políticas; lo exige `tests/security.test.ts`). **Sin secretos en el repo.** Solo `.env.example`. Nunca imprimir claves en logs.
 7. **Textos de la interfaz en español; nombres de código y tablas en inglés.**
 8. **Cada página y cada acción protegida llama a `requireStaff()` / `requireAdmin()` (`src/lib/session.ts`) por sí misma.** El layout también redirige, pero no basta: la página se ejecuta en paralelo y puede filtrar datos (pasó con el Inicio). Una página nueva del panel va en `src/app/(app)/`.
 9. **Solo el primer usuario puede registrarse.** Lo exige un hook en `src/lib/auth.ts`, no la interfaz; añadir personal (Fase posterior) debe pasar por una invitación del admin, nunca abriendo el registro.
 10. **Las citas solo se crean con `bookAppointment` (`src/scheduling/availability.ts`)**, que exige que el horario salga del motor. El motor no usa la hora del servidor: todo se calcula en la zona del negocio con `src/scheduling/time.ts`. Para un cambio en el motor, primero la prueba en `tests/scheduling.test.ts`.
-11. **Colores solo con tokens** (`globals.css`): `bg-canvas`, `bg-surface`, `bg-surface-2`, `border-line`, `bg-sidebar`, `bg-brand`/`text-brand-fg`/`text-brand-ink`, `text-muted`. Nunca `blue-600`, `border-black/10` ni `opacity-60` para texto: el color de marca lo elige el negocio y debe verse bien en claro y oscuro. **Animaciones** con las clases de `globals.css` (`animate-enter` con `--i` para escalonar, `animate-pop`, `animate-grow`, `lift`, `press`); respetan "reducir movimiento". **Estilos repetidos solo en `src/components/ui.tsx`** (`ButtonLink`, `Chip`, `Badge`, `Notice`, `Card`, `ListBox`, `PageHeader`…). En una pantalla nueva, úsalos en vez de copiar clases de Tailwind: el rediseño de la Fase 6D se hace en ese archivo. Los pendientes de UX se anotan en la especificación (punto 9).
+11. **Colores solo con tokens** (`globals.css`): `bg-canvas`, `bg-surface`, `bg-surface-2`, `border-line`, `bg-sidebar`, `bg-brand`/`text-brand-fg`/`text-brand-ink`, `text-muted`. Nunca `blue-600`, `border-black/10` ni `opacity-60` para texto: el color de marca lo elige el negocio y debe verse bien en claro y oscuro. **Animaciones** con las clases de `globals.css` (`animate-enter` con `--i` para escalonar, `animate-pop`, `animate-grow`, `lift`, `press`); respetan "reducir movimiento". **Estilos repetidos solo en `src/components/ui.tsx`** (`ButtonLink`, `Chip`, `Badge`, `Notice`, `Card`, `ListBox`, `PageHeader`…). En una pantalla nueva, úsalos en vez de copiar clases de Tailwind: el rediseño de la Fase 6D se hace en ese archivo. Las mejoras pendientes se anotan en la especificación (punto 9).
 
 ## Cosas que sorprenden
 
@@ -65,7 +61,7 @@ Agenda + agente de IA por WhatsApp, adaptable a cualquier negocio de servicios.
 - **El agente responde en segundo plano** con `after()` (`src/agent/schedule.ts`) tras el debounce; `/api/agent/process` (con `CRON_SECRET`) procesa lo pendiente si algo quedó colgado.
 - **El tick** (`/api/cron/tick`, `Authorization: Bearer CRON_SECRET`) procesa el agente pendiente, envía recordatorios y deja `last_tick_at`. En modo local lo llama `npm run local` cada minuto.
 - **Zernio no llega a localhost:** para probar WhatsApp real hace falta una URL pública (despliegue o túnel) en `APP_URL`.
-- **Todo mensaje entrante pasa por `receiveInbound`** (Simulador hoy, webhooks en la Fase 5): es la que garantiza que un mensaje del proveedor se guarde una sola vez. No insertes en `messages` por otro camino.
+- **Todo mensaje entrante pasa por `receiveInbound`** (Simulador y webhooks): es la que garantiza que un mensaje del proveedor se guarde una sola vez. No insertes en `messages` por otro camino.
 - **Adjuntos y notas de voz:** el CRM no guarda archivos, solo su referencia en `messages.media` (`src/channels/media.ts`). Se sirven por `/api/media/[messageId]/[index]` porque los de WhatsApp exigen la clave de Zernio, que **solo viaja a zernio.com**; Meta los borra a los pocos días. Subida máxima 4 MB (Vercel corta en 4,5 MB). El agente transcribe los audios entrantes (`src/agent/audio.ts`, variable `TRANSCRIPTION_MODEL`). Zernio devuelve dos ids por mensaje: se usa `platformMessageId`.
 - **Ventana de 24 h en la bandeja:** `reply-box.tsx` la muestra y bloquea el cuadro; el servidor la exige de todos modos (`canSendFreeText`). Fuera de ella solo `sendStaffTemplate`, que arma el texto con la plantilla que informa Zernio. Las plantillas con medios o botones con variables no se envían desde el CRM.
 - **Instagram y Messenger:** misma conexión Zernio (clave y webhook), con un Account ID por canal en `channel_connections.settings`. Para enviar usa siempre `getAdapter(db, provider, conversation.channel)`. No traen teléfono: el contacto se reconoce por su conversación. Plantillas y notas de voz grabadas son solo de WhatsApp.

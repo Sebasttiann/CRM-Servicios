@@ -1,6 +1,6 @@
 /**
  * Adaptadores de canal: todos tienen la misma interfaz. Ver docs/ESPECIFICACION.md, punto 7.
- * Simulador · Zernio (WhatsApp, Instagram, Messenger). Meta directo queda para la versión de pago.
+ * Simulador · Zernio (WhatsApp, Instagram, Messenger).
  */
 import type { Db } from "@/db/client";
 import type { Channel, ConversationProvider, MESSAGE_STATUSES } from "@/db/schema";
@@ -70,5 +70,5 @@ export async function getAdapter(db: Db, provider: ConversationProvider, channel
     }
     return createZernioAdapter({ apiKey: conn.apiKey, accountId });
   }
-  throw new ChannelError("Este canal no está disponible en la versión light.");
+  throw new ChannelError("Este canal no está disponible.");
 }

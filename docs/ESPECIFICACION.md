@@ -1,11 +1,8 @@
-# CRM Light — Especificación (borrador 1)
+# CRM Light — Especificación técnica
 
-Agenda + agente de IA por WhatsApp, adaptable a cualquier negocio de servicios
-(dental, abogados, estética, talleres…). Pensado para un video educativo donde el
-público **no tiene nada instalado**.
-
-> Estado: diseño. Nada de esto está construido todavía. Se construye con Claude Code
-> en las fases del punto 9.
+Agenda + agente de IA que atiende por mensajería, adaptable a cualquier negocio de servicios
+(dental, abogados, estética, talleres…). Pensada para que pueda instalarlo alguien que **no tiene
+nada instalado**.
 
 ---
 
@@ -21,7 +18,7 @@ público **no tiene nada instalado**.
 5. **El modelo de IA nunca toca la base de datos.** Solo llama herramientas que el servidor
    valida. El servidor inyecta `contact_id` y `conversation_id`; el modelo no puede elegirlos.
 6. **Se prueba sin WhatsApp.** El Simulador es un canal más. WhatsApp se conecta después.
-7. **Todo paso del video tiene un "qué debes ver en pantalla" y un "si falla".**
+7. **Todo paso de instalación dice qué debes ver en pantalla y qué hacer si falla.**
 
 ## 2. Stack
 
@@ -321,8 +318,9 @@ create table agent_runs (                                  -- auditoría + contr
 - **Buffer entre citas:** `appointments.ends_at` guarda inicio + duración. El *buffer* del
   servicio se suma al calcular horarios libres (cada cita ocupa `[inicio, fin + buffer)`).
 - **Recordatorios sin tabla extra:** columnas `reminder_*_sent_at` y una consulta en el *tick*.
-- **Autorización en el servidor:** la base no se expone al navegador, así que no hay RLS que
-  explicar. Toda lectura/escritura pasa por rutas del servidor que revisan el rol.
+- **Autorización en el servidor:** toda lectura/escritura pasa por rutas del servidor que revisan
+  el rol. Además, todas las tablas tienen **RLS activado sin políticas** (migración 0007): el CRM,
+  como dueño, no se ve afectado, y la Data API de Supabase no puede leer ni escribir.
 - **Credenciales** (`channel_connections`) cifradas con `ENCRYPTION_KEY`, que vive solo en
   variables de entorno, nunca en la base.
 
@@ -454,16 +452,16 @@ Webhook (Zernio/Meta) ──► verificar firma ──► insertar webhook_event
 | Docker / VPS / Coolify | Temporizador dentro del proceso o `cron` del sistema |
 
 **Adaptadores de canal** (misma interfaz): `verificarWebhook`, `parsearEntrante`,
-`enviarTexto`, `enviarPlantilla`. Implementaciones: `simulator` (primero), `zernio`, `meta`.
+`enviarTexto`, `enviarPlantilla`. Implementaciones: `simulator` y `zernio`.
 
 ## 8. Instalación pensada para quien no tiene nada instalado
 
-Tres rutas; el video principal usa la **A**.
+Tres rutas; la **A** es la más sencilla.
 
 ### Ruta A — Solo navegador (~25 min)
 
 Requisitos: cuentas gratuitas en **GitHub**, **Vercel**, **Supabase** y una clave de IA
-(**OpenRouter**, con un crédito pequeño). Verificar precios y límites al grabar.
+(**OpenRouter**, con un crédito pequeño). Verifica los precios y límites vigentes.
 
 | # | Paso | Qué debes ver | Si falla |
 |---|---|---|---|
@@ -480,13 +478,10 @@ Requisitos: cuentas gratuitas en **GitHub**, **Vercel**, **Supabase** y una clav
 
 El resultado útil llega en el paso 8, antes de tocar WhatsApp (la parte más difícil para un novato).
 
-### Ruta B — Con Claude Code (personalizar y crear nichos)
+### Ruta B — Con un asistente de IA
 
-- Instalar la app de Claude (pestaña Code) o usar Claude Code en el navegador, con un plan que lo incluya.
-- Abrir el repo y pedir *«instala esto»*. La skill `instalar` **detecta qué falta** (Git, Node)
-  y lo instala con permiso del usuario (en Windows `winget`, en Mac `brew`), crea `.env`,
-  y levanta el **modo local** (`npm run local`: Postgres embebido con datos demo, sin cuentas).
-- Luego: *«adáptalo para un estudio de abogados»*, *«agrega un módulo de pagos»*, *«despliega en Vercel»*.
+Abrir el repo con Claude Code, Codex u otro asistente y pedirle que siga
+[`INSTALAR-CON-IA.md`](INSTALAR-CON-IA.md). Para probar sin cuentas: `npm run local`.
 
 ### Ruta C — VPS / Docker
 
@@ -498,7 +493,7 @@ El resultado útil llega en el paso 8, antes de tocar WhatsApp (la parte más di
 Lista con ✅/❌: conexión a la base, migraciones al día, secretos presentes, clave de IA válida,
 canal conectado, último latido del cron, última respuesta del agente. Cada ❌ dice qué hacer.
 
-### Errores frecuentes (para la guía y para el video)
+### Errores frecuentes
 
 1. Conexión a la base falla en Vercel → usar el *pooler* en modo transacción.
 2. Faltan variables de entorno → la pantalla de Estado las enumera.
@@ -509,83 +504,19 @@ canal conectado, último latido del cron, última respuesta del agente. Cada ❌
 7. Citas a la hora equivocada → zona horaria del negocio mal configurada.
 8. El agente "no contesta" → está pausado, o superó el tope diario de gasto.
 
-### Seguridad y buenas prácticas (decirlas en el video)
+### Seguridad y buenas prácticas
 
-- Nunca pegar claves en el chat ni mostrarlas en pantalla; **revocar las del video** al terminar.
+- Nunca pegar claves en un chat ni mostrarlas en pantalla; revocar las que se hayan expuesto.
 - `.env` nunca se sube a GitHub.
 - Datos de salud o legales: cada quien es responsable de su instalación; aviso visible en el README.
 - Revisar qué respaldos incluye el plan de la base de datos y configurarlos.
 - Vercel Hobby es solo para uso no comercial: quien lo use con clientes necesita un plan de pago.
 
-## 9. Fases de construcción (con Claude Code)
+## 9. Mejoras pendientes
 
-| Fase | Entrega | "Terminado" cuando… |
-|---|---|---|
-| 0 | Repo, `CLAUDE.md`, esquema, migraciones, semillas, modo local | `npm run local` abre la app con datos demo |
-| 1 | Auth, primer admin, asistente `/setup`, ajustes | Se instala desde cero sin tocar archivos |
-| 2 | Motor de horarios + calendario | Pruebas del punto 4 en verde; se ve la agenda |
-| 3 | Contactos, bandeja, pipeline, canal Simulador | Se conversa y se ve en la bandeja |
-| 4 | Agente: ejecutor, herramientas, prompt, reglas | Las 8 reglas tienen prueba; agenda de punta a punta en el Simulador |
-| 5 | Adaptador Zernio, webhooks, ventana 24 h, recordatorios, tick | Un WhatsApp real agenda y llega el recordatorio |
-| 6 | Paquetes de nicho (dental, abogados) + generador con IA | Cambiar de nicho desde el navegador |
-| 6D | **Diseño**: identidad visual, sistema de componentes (`src/components/ui.tsx`), móvil, estados vacíos, color de marca, accesibilidad y la lista de pendientes de UX | Todas las pantallas revisadas en escritorio y móvil, claro y oscuro; lista de UX vacía o pospuesta a propósito |
-| 7 | Despliegue: botón Vercel, Docker, Coolify, Estado del sistema, `setup.sql` | Las 3 rutas probadas en cuenta limpia |
-| 8 | Skills de Claude Code, README, guía de errores, grabación | Alguien ajeno lo instala siguiendo solo la guía |
+- **Tiempo real:** aviso de mensaje nuevo en la bandeja (hoy se refresca cada pocos segundos).
+- **Logotipo:** subir el logo del negocio (hoy se usa la inicial sobre el color de marca).
+- **Personal:** invitar a más usuarios además del administrador.
+- **Archivos:** guardar copias de los adjuntos que llegan por chat.
 
-**Por qué el diseño va después de la Fase 6:** las Fases 4 a 6 todavía agregan pantallas
-(agente, WhatsApp, editor de nichos). Pulir antes obligaría a rehacer. Para que ese pulido sea
-barato, todo estilo repetido vive en `src/components/ui.tsx` (botones, chips, etiquetas,
-avisos, tarjetas, listas, encabezados): el rediseño se hace ahí y se aplica a toda la app.
-
-### Fase 6D: diseño (hecha)
-
-Resuelto: color de marca aplicado a toda la interfaz (`--brand`, con texto legible calculado por
-contraste WCAG; ver `src/lib/color.ts`); tipografía Geist; menú con página activa y barra inferior en
-móvil; buscador de pacientes al agendar; Pipeline con arrastrar y soltar (más selector para teclado y
-táctil); foco visible, enlace "Saltar al contenido", objetivos táctiles de 44 px y contraste del texto
-secundario (`text-muted`).
-
-**Rediseño visual (después de la 6D):** inspirado en paneles de referencia: barra lateral oscura con
-la sección activa en el color de marca, lienzo cálido con tarjetas blancas, Inicio tipo panel
-(métricas, gráfico de 14 días, semana, próximas citas, agente) y microanimaciones suaves que se
-apagan con "reducir movimiento".
-
-**Pendiente para después del lanzamiento** (no bloquean el uso):
-
-- **Tiempo real**: indicador de "escribiendo" o aviso de mensaje nuevo en la bandeja (hoy se refresca cada 4 s).
-- **Tema**: selector claro/oscuro manual (hoy sigue al sistema).
-- **Logotipo**: subir el logo del negocio (hoy se usa la inicial sobre el color de marca).
-
-### Fase 7: despliegue (código hecho, falta probar en cuentas reales)
-
-- **Vercel + Supabase:** script `vercel-build` = migraciones + `next build`. `APP_URL` cae a
-  `VERCEL_PROJECT_PRODUCTION_URL` si falta. Botón "Desplegar en Vercel" en el README.
-- **Respaldo de migraciones:** `supabase/setup.sql`, generado desde `drizzle/` (`npm run db:setup-sql`);
-  registra cada migración en `drizzle.__drizzle_migrations` para que un build posterior no la repita.
-- **Cron en Supabase:** Estado del sistema entrega el SQL de `pg_cron` + `pg_net` (sin el secreto: se pega a mano).
-- **Docker / Coolify / VPS:** `Dockerfile`, `docker-compose.yml` (app + Postgres 17 + Caddy) y
-  `npm run serve`, que migra, arranca y llama al tick cada minuto (no hace falta cron externo).
-- **Secretos:** `docs/secretos.html` (también en `/secretos.html`), solo en el navegador.
-- **Guía:** `docs/DESPLIEGUE.md` con las rutas A y C, y la tabla de errores frecuentes.
-- Probado en local: build de Vercel contra una base vacía (dos veces, idempotente), `serve` con
-  instalación completa (`/setup`) y latido del cron. **Pendiente:** las tres rutas en cuentas limpias.
-
-**Skills previstas:** `instalar`, `adaptar-a-nicho`, `crear-modulo`, `conectar-whatsapp`,
-`deploy-vercel`, `deploy-vps`, `probar-instancia`.
-
-**Prueba clave antes de grabar:** que una persona sin perfil técnico siga la Ruta A en una
-cuenta nueva, sin ayuda. Cada vez que se atasque es un paso que falta en el video.
-
-## 10. Qué queda fuera de la versión light (para la versión de pago)
-
-Content Studio y marca personal · flujos visuales y asistente de automatizaciones ·
-embeddings/RAG · Instagram, comentarios y recursos con compuerta · multi-workspace ·
-WebSockets propios · 2FA y passkeys · almacenamiento S3 · agentes múltiples · reportes avanzados.
-
-## 11. Decisiones por confirmar
-
-1. **Nombre del proyecto** (afecta repo, dominio y video).
-2. **Meta Cloud API directa desde el día 1**, o solo Zernio al inicio (recomendado: Zernio + simulador).
-3. **Idioma de la interfaz y del código:** interfaz en español; tablas y código en inglés (recomendado).
-4. **Licencia:** MIT para la versión light.
-5. **¿Dental como único ejemplo en el video, y abogados solo como demostración de adaptación?** (recomendado).
+Todo estilo repetido vive en `src/components/ui.tsx` y los colores en `globals.css`.

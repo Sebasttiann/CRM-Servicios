@@ -56,7 +56,7 @@ export default async function StatusPage() {
             <ol className="list-decimal space-y-1 pl-5 text-sm">
               <li>Copia el SQL.</li>
               <li>En Supabase abre <strong>SQL Editor → New query</strong> y pégalo.</li>
-              <li>Reemplaza <code>PEGA_AQUI_TU_CRON_SECRET</code> por tu <code>CRON_SECRET</code> (el de las variables de entorno). No lo muestres si estás grabando.</li>
+              <li>Reemplaza <code>PEGA_AQUI_TU_CRON_SECRET</code> por tu <code>CRON_SECRET</code> (el de las variables de entorno). No lo compartas.</li>
               <li>Pulsa <strong>Run</strong>. En un minuto, “Cron (recordatorios)” se pone en verde aquí.</li>
             </ol>
             <CopyButton text={cronSql} label="Copiar SQL de pg_cron" />
